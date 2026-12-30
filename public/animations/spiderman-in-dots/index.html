@@ -22,8 +22,11 @@
     width: 100%;
     height: 100%;
     display: block;
-    touch-action: manipulation;
+    cursor: zoom-in;
+    touch-action: none;
   }
+  canvas.zoomed { cursor: grab; }
+  canvas.zoomed:active { cursor: grabbing; }
   nav {
     position: fixed;
     left: 0;
@@ -35,7 +38,7 @@
     gap: 18px;
     font-size: 9px;
     letter-spacing: 2.2px;
-    color: rgba(255, 190, 200, 0.52);
+    color: rgba(255, 190, 200, 0.55);
     pointer-events: none;
   }
   nav button {
@@ -53,8 +56,9 @@
 </style>
 </head>
 <body>
-<canvas id="scene" role="img" aria-label="Spider-Man assembling from glowing red, blue, and white dots on black"></canvas>
+<canvas id="scene" role="img" aria-label="Spider-Man assembling from exact glowing dots on black"></canvas>
 <nav>
+  <span>SCROLL / PINCH TO ZOOM</span>
   <button id="replay" type="button">↻ REPLAY</button>
 </nav>
 <script>
@@ -72,7 +76,9 @@
   if (!gl) return;
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
+  // Photographic-fidelity 2D dot shader (NO 3D rotation, NO additive blowout!)
   const VS = `
     attribute vec3 aPos;
     attribute vec3 aCol;
@@ -81,52 +87,58 @@
 
     uniform float uTime;
     uniform float uAspect;
+    uniform float uZoom;
+    uniform vec2 uPan;
     uniform float uPx;
     uniform float uCalm;
 
     varying vec3 vCol;
     varying float vAlpha;
+    varying float vSpark;
 
     void main() {
-      // Slower, dramatic staggered reveal (~6.8s total):
-      // eyes ignite first -> crimson mask -> chest & blue arms -> hands & crouching legs
+      // Slower dramatic assembly (~6.8s):
+      // eyes first -> crimson mask -> shoulders/arms -> hands & rounded left knee
       float startT = 0.35 + aOrder * 5.2;
-      float dur = 1.25 + aRand.x * 0.65;
+      float dur = 1.2 + aRand.x * 0.6;
       float prog = uCalm > 0.5 ? 1.0 : clamp((uTime - startT) / dur, 0.0, 1.0);
       float ease = 1.0 - pow(1.0 - prog, 3.0);
 
-      // Gentle inward swirl from pitch black into exact front-facing suit (no distortion!)
-      float scatter = (1.0 - ease) * (1.15 + aRand.y * 1.15);
+      // Gentle flat swirl into exact 1:1 pixel-grid positions (zero 3D warp!)
+      float scatter = (1.0 - ease) * (1.05 + aRand.y * 1.1);
       vec2 drift = vec2(
-        cos(aRand.z * 6.283 + (1.0 - ease) * 2.2) * scatter * 0.58,
-        sin(aRand.w * 6.283 + (1.0 - ease) * 1.8) * scatter * 0.52 + (1.0 - ease) * 0.18
+        cos(aRand.z * 6.283 + (1.0 - ease) * 2.0) * scatter * 0.52,
+        sin(aRand.w * 6.283 + (1.0 - ease) * 1.7) * scatter * 0.46 + (1.0 - ease) * 0.14
       );
 
-      // Front-locked pose with only subtle micro-breathing so nothing ever warps or cuts
-      float breath = sin(uTime * 1.1) * 0.005;
       vec2 p = aPos.xy + drift;
-      p.y += breath * (0.4 + 0.6 * clamp(aPos.y + 0.5, 0.0, 1.0));
 
-      // Crisp clean framing leaving generous open black space for the New Year wish below
-      float scale = min(0.86, 0.92 * uAspect);
-      vec2 ndc = vec2(p.x * scale / uAspect, (p.y + 0.14) * scale);
+      // Exact 2D framing + smooth zoom & pan (no rotation/tilt!)
+      float baseScale = min(0.88, 0.94 * uAspect);
+      float scale = baseScale * uZoom;
+      vec2 ndc = vec2(p.x * scale / uAspect, (p.y + 0.12) * scale) + uPan;
       gl_Position = vec4(ndc, 0.0, 1.0);
 
-      // Subtle energy ripple shimmering across crimson webs & cobalt mesh
-      float wave = sin(p.y * 6.5 - uTime * 1.5 + p.x * 2.2) * 0.5 + 0.5;
-      float shimmer = 0.88 + 0.18 * pow(wave, 5.0);
-      float sparkFlash = prog > 0.0 && prog < 0.72 ? (1.0 - prog / 0.72) * 0.75 : 0.0;
-      float isEye = step(aOrder, 0.09);
+      // Subtle living shimmer once formed, exact faithful photo colors!
+      float spark = prog > 0.0 && prog < 0.72 ? (1.0 - prog / 0.72) : 0.0;
+      float wave = sin(p.y * 5.5 - uTime * 1.4 + p.x * 1.8) * 0.5 + 0.5;
+      float subtle = 0.96 + 0.08 * pow(wave, 6.0);
+      float isEye = step(aOrder, 0.08);
 
-      vec3 col = aCol * (shimmer + sparkFlash * 0.55);
-      col += vec3(0.32, 0.25, 0.14) * isEye * (0.6 + 0.4 * sin(uTime * 2.2));
-      col = mix(col, mix(vec3(1.0, 0.22, 0.32), vec3(0.32, 0.64, 1.0), aRand.w), sparkFlash * 0.35);
+      vec3 col = aCol * subtle;
+      col += vec3(0.14, 0.10, 0.05) * isEye * (0.55 + 0.45 * sin(uTime * 2.1));
+      // Brief glowing red/blue spark strictly while flying in
+      vec3 sparkTint = mix(vec3(1.0, 0.25, 0.35), vec3(0.32, 0.65, 1.0), aRand.w);
+      col = mix(col, sparkTint, spark * 0.5);
 
-      vCol = col;
-      vAlpha = prog <= 0.0 ? 0.0 : smoothstep(0.0, 0.24, prog) * (0.82 + 0.18 * isEye);
+      vCol = clamp(col, 0.0, 1.0);
+      vAlpha = prog <= 0.0 ? 0.0 : smoothstep(0.0, 0.22, prog);
+      vSpark = spark;
 
-      float baseSize = 1.45 + aRand.x * 0.95 + isEye * 0.85;
-      gl_PointSize = clamp((baseSize + sparkFlash * 1.4) * uPx, 1.1, 6.2);
+      // Crisp dot diameter scales tightly with zoom so web lines stay razor-sharp!
+      float gridPx = (uPx * 0.00295) * scale * 260.0;
+      float dotSize = max(1.15, gridPx * 0.92);
+      gl_PointSize = clamp(dotSize + spark * 1.8 * uPx, 1.1, 8.5);
     }
   `;
 
@@ -134,16 +146,18 @@
     precision mediump float;
     varying vec3 vCol;
     varying float vAlpha;
+    varying float vSpark;
 
     void main() {
       if (vAlpha <= 0.01) discard;
       vec2 d = gl_PointCoord * 2.0 - 1.0;
       float r2 = dot(d, d);
       if (r2 > 1.0) discard;
-      float core = exp(-r2 * 3.2);
-      float glow = (1.0 - r2) * 0.32;
-      float a = (core + glow) * vAlpha;
-      gl_FragColor = vec4(vCol * a, a);
+      // Crisp micro-dot disc when settled, soft spark while flying in
+      float disc = smoothstep(1.0, 0.35, r2);
+      float soft = exp(-r2 * 2.8);
+      float a = mix(disc, soft, vSpark) * vAlpha;
+      gl_FragColor = vec4(vCol, a);
     }
   `;
 
@@ -163,6 +177,8 @@
   const U = {
     uTime: gl.getUniformLocation(prog, 'uTime'),
     uAspect: gl.getUniformLocation(prog, 'uAspect'),
+    uZoom: gl.getUniformLocation(prog, 'uZoom'),
+    uPan: gl.getUniformLocation(prog, 'uPan'),
     uPx: gl.getUniformLocation(prog, 'uPx'),
     uCalm: gl.getUniformLocation(prog, 'uCalm'),
   };
@@ -172,7 +188,7 @@
   const aOrder = gl.getAttribLocation(prog, 'aOrder');
   const aRand = gl.getAttribLocation(prog, 'aRand');
 
-  // Ambient crimson / cobalt / white drifting sparks on pure #000
+  // Subtle ambient crimson/blue/white drifting sparks on pure #000
   const MOTE_VS = `
     attribute vec4 aMote;
     uniform float uTime;
@@ -180,11 +196,11 @@
     varying vec3 vCol;
     varying float vA;
     void main() {
-      float y = fract(aMote.y + uTime * (0.014 + aMote.z * 0.02)) * 2.1 - 1.05;
-      float x = aMote.x * 1.15 + sin(uTime * 0.7 + aMote.w * 6.283) * 0.05;
+      float y = fract(aMote.y + uTime * (0.012 + aMote.z * 0.018)) * 2.1 - 1.05;
+      float x = aMote.x * 1.15 + sin(uTime * 0.65 + aMote.w * 6.283) * 0.05;
       gl_Position = vec4(x, y, 0.0, 1.0);
-      float tw = pow(max(0.0, sin(uTime * (1.3 + aMote.z * 1.8) + aMote.w * 12.0)), 4.0);
-      vA = tw * 0.58;
+      float tw = pow(max(0.0, sin(uTime * (1.2 + aMote.z * 1.6) + aMote.w * 12.0)), 4.0);
+      vA = tw * 0.52;
       vCol = aMote.z < 0.45 ? vec3(1.0, 0.22, 0.34) : (aMote.z < 0.82 ? vec3(0.32, 0.62, 1.0) : vec3(1.0, 0.94, 0.86));
       gl_PointSize = (1.5 + aMote.z * 2.4) * uPx;
     }
@@ -211,7 +227,7 @@
   };
   const aMote = gl.getAttribLocation(moteProg, 'aMote');
 
-  const MOTES = 110;
+  const MOTES = 96;
   const moteArr = new Float32Array(MOTES * 4);
   for (let i = 0; i < MOTES; i++) {
     moteArr[i * 4 + 0] = Math.random() * 2 - 1;
@@ -222,6 +238,94 @@
   const moteBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, moteBuf);
   gl.bufferData(gl.ARRAY_BUFFER, moteArr, gl.STATIC_DRAW);
+
+  // Smooth 2D zoom & pan state (NO 3D rotation!)
+  const view = {
+    zoom: 1,
+    zoomTo: 1,
+    panX: 0,
+    panY: 0,
+    panXTo: 0,
+    panYTo: 0,
+    pointers: new Map(),
+    pinchDist: 0,
+    lastX: 0,
+    lastY: 0,
+  };
+
+  const clampPan = () => {
+    const maxPan = Math.max(0, (view.zoomTo - 1) * 0.72);
+    view.panXTo = clamp(view.panXTo, -maxPan, maxPan);
+    view.panYTo = clamp(view.panYTo, -maxPan, maxPan);
+  };
+
+  const syncCursor = () => {
+    canvas.classList.toggle('zoomed', view.zoomTo > 1.04);
+  };
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    view.zoomTo = clamp(view.zoomTo * (1 - e.deltaY * 0.0014), 0.85, 3.6);
+    if (view.zoomTo <= 1.02) {
+      view.panXTo = 0;
+      view.panYTo = 0;
+    } else {
+      clampPan();
+    }
+    syncCursor();
+  }, { passive: false });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    view.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (view.pointers.size === 1) {
+      view.lastX = e.clientX;
+      view.lastY = e.clientY;
+    } else if (view.pointers.size === 2) {
+      const [a, b] = [...view.pointers.values()];
+      view.pinchDist = Math.hypot(b.x - a.x, b.y - a.y);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!view.pointers.has(e.pointerId)) return;
+    view.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (view.pointers.size === 2) {
+      const [a, b] = [...view.pointers.values()];
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      if (view.pinchDist > 8) {
+        view.zoomTo = clamp(view.zoomTo * (dist / view.pinchDist), 0.85, 3.6);
+        clampPan();
+        syncCursor();
+      }
+      view.pinchDist = dist;
+    } else if (view.pointers.size === 1 && view.zoomTo > 1.02) {
+      const dx = (e.clientX - view.lastX) / Math.max(1, window.innerWidth) * 2;
+      const dy = -(e.clientY - view.lastY) / Math.max(1, window.innerHeight) * 2;
+      view.lastX = e.clientX;
+      view.lastY = e.clientY;
+      view.panXTo += dx;
+      view.panYTo += dy;
+      clampPan();
+    }
+  });
+
+  const endPointer = (e) => {
+    view.pointers.delete(e.pointerId);
+    if (view.pointers.size < 2) view.pinchDist = 0;
+  };
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  canvas.addEventListener('dblclick', () => {
+    view.zoomTo = view.zoomTo > 1.15 ? 1 : 2.1;
+    if (view.zoomTo === 1) {
+      view.panXTo = 0;
+      view.panYTo = 0;
+    }
+    syncCursor();
+  });
 
   let dotCount = 0;
   let posBuf = null;
@@ -244,31 +348,40 @@
   });
 
   gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE);
   gl.clearColor(0, 0, 0, 1);
 
   const render = (now) => {
     const t = (now - start) / 1000;
+    view.zoom += (view.zoomTo - view.zoom) * 0.14;
+    view.panX += (view.panXTo - view.panX) * 0.14;
+    view.panY += (view.panYTo - view.panY) * 0.14;
+
     gl.clear(gl.COLOR_BUFFER_BIT);
 
     const w = canvas.width;
     const h = canvas.height;
     const aspect = w / Math.max(1, h);
-    const px = Math.max(0.75, Math.min(w, h) / 680);
+    const px = Math.min(w, h) / 440;
 
+    // Additive blending ONLY for ambient sparks
+    gl.blendFunc(gl.ONE, gl.ONE);
     gl.useProgram(moteProg);
     gl.bindBuffer(gl.ARRAY_BUFFER, moteBuf);
     gl.enableVertexAttribArray(aMote);
     gl.vertexAttribPointer(aMote, 4, gl.FLOAT, false, 16, 0);
     gl.uniform1f(MU.uTime, t);
-    gl.uniform1f(MU.uPx, px);
+    gl.uniform1f(MU.uPx, Math.max(0.7, px * 0.65));
     gl.drawArrays(gl.POINTS, 0, MOTES);
     gl.disableVertexAttribArray(aMote);
 
     if (dotCount > 0 && posBuf && randBuf) {
+      // Crisp normal alpha blending for exact 1:1 photographic color fidelity!
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(prog);
       gl.uniform1f(U.uTime, t);
       gl.uniform1f(U.uAspect, aspect);
+      gl.uniform1f(U.uZoom, view.zoom);
+      gl.uniform2f(U.uPan, view.panX, view.panY);
       gl.uniform1f(U.uPx, px);
       gl.uniform1f(U.uCalm, calm ? 1 : 0);
 
@@ -290,16 +403,14 @@
     requestAnimationFrame(render);
   };
 
-  fetch('/animations/spiderman-in-dots/dots.bin?v=2')
+  fetch('/animations/spiderman-in-dots/dots.bin?v=3')
     .then((res) => res.arrayBuffer())
     .then((buf) => {
-      const rawCount = Math.floor(buf.byteLength / 10);
-      const lowPower = (navigator.hardwareConcurrency || 4) <= 4 && window.innerWidth < 480;
-      dotCount = lowPower ? Math.min(rawCount, 54000) : rawCount;
+      dotCount = Math.floor(buf.byteLength / 10);
 
       posBuf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, buf.slice(0, dotCount * 10), gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
 
       const randArr = new Float32Array(dotCount * 4);
       let s = 13372027;
