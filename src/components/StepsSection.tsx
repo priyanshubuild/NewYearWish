@@ -45,7 +45,7 @@ const STEPS: StepItem[] = [
               <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
             </svg>
           </span>
-          <span className="mini-link-pill__url">hostgpt.in/w/aarav-8k2m</span>
+          <span className="mini-link-pill__url">ny.priyanshugupta.com/w/aarav-8k2m</span>
           <span className="mini-link-pill__badge">COPIED</span>
         </div>
       </div>

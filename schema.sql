@@ -1,4 +1,4 @@
--- New Year 2027 Wish Site (hostgpt.in)
+-- New Year 2027 Wish Site (ny.priyanshugupta.com)
 -- Compact WITHOUT ROWID schema: supports 100,000+ wishes cleanly on Cloudflare D1 free tier, no auto-delete.
 
 CREATE TABLE IF NOT EXISTS wishes (

@@ -63,7 +63,7 @@ export function InfoModal({ kind, onClose }: InfoModalProps) {
               <div className="modal-body">
                 <p>
                   This site is built to send private New Year 2027 wishes on{' '}
-                  <strong>hostgpt.in</strong> without accounts, tracking cookies, or ads.
+                  <strong>ny.priyanshugupta.com</strong> without accounts, tracking cookies, or ads.
                 </p>
                 <ul>
                   <li>

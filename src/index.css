@@ -2259,3 +2259,11 @@ button:focus-visible,
     padding: 22px 18px 18px;
   }
 }
+
+/* Keep longer subdomain cleanly aligned at 360px */
+@media (max-width: 460px) {
+  .brand__sep,
+  .brand__domain {
+    display: none;
+  }
+}

@@ -1,6 +1,6 @@
 # NewYearWish
 
-Private New Year 2027 wish site for `hostgpt.in`, built in black & white with React, TypeScript, Vite, Cloudflare Workers, D1, and Turnstile.
+Private New Year 2027 wish site for `ny.priyanshugupta.com`, built in black & white with React, TypeScript, Vite, Cloudflare Workers, D1, and Turnstile.
 
 ## Stack
 - Frontend: React, TypeScript, Vite, Motion, `canvas-confetti`

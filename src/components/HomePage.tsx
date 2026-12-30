@@ -42,7 +42,7 @@ export function HomePage({ onMakeWish, myWishesCount = 0, onOpenMyWishes }: Home
       {/* Minimal sticky header */}
       <header className="header">
         <div className="container header__inner">
-          <a href="#top" className="brand" aria-label="hostgpt.in New Year 2027 home">
+          <a href="#top" className="brand" aria-label="ny.priyanshugupta.com New Year 2027 home">
             <span className="brand__mark" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
                 <rect x="0.75" y="0.75" width="16.5" height="16.5" stroke="currentColor" strokeWidth="1.2" />
@@ -52,7 +52,7 @@ export function HomePage({ onMakeWish, myWishesCount = 0, onOpenMyWishes }: Home
               </svg>
             </span>
             <span className="brand__name">
-              NY27 <span className="brand__sep">/</span> <span className="brand__domain">hostgpt.in</span>
+              NY27 <span className="brand__sep">/</span> <span className="brand__domain">ny.priyanshugupta.com</span>
             </span>
           </a>
 
@@ -174,7 +174,7 @@ export function HomePage({ onMakeWish, myWishesCount = 0, onOpenMyWishes }: Home
       {/* Footer */}
       <footer className="footer">
         <div className="container footer__inner">
-          <p className="footer__copy">© 2026–2027 hostgpt.in · Built in black &amp; white</p>
+          <p className="footer__copy">© 2026–2027 ny.priyanshugupta.com · Built in black &amp; white</p>
           <nav className="footer__links" aria-label="Footer navigation">
             <button
               type="button"

@@ -567,7 +567,7 @@ export function CreatePage({
 
                   <div className="preview-card__foot">
                     <span>00:00 · 01 JAN 2027</span>
-                    <span>hostgpt.in</span>
+                    <span>ny.priyanshugupta.com</span>
                   </div>
                 </div>
               </div>

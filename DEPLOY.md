@@ -1,14 +1,14 @@
-# Deploying New Year 2027 Wish Site on `hostgpt.in`
+# Deploying New Year 2027 Wish Site on `ny.priyanshugupta.com`
 
 Free tiers only: **Cloudflare Workers**, **D1**, and **Turnstile**. Never commit or paste secrets into chat.
 
 ## 1. Create a free Cloudflare account
 Sign up at https://dash.cloudflare.com/sign-up.
 
-## 2. Move `hostgpt.in` DNS to Cloudflare
-1. In Cloudflare Dashboard, click **Add a domain** → enter `hostgpt.in` → choose the **Free** plan.
-2. Cloudflare gives you two nameservers. Update your domain registrar to use those two nameservers.
-3. Wait until `hostgpt.in` shows **Active** in Cloudflare.
+## 2. Connect `priyanshugupta.com` DNS to Cloudflare
+1. In Cloudflare Dashboard, click **Add a domain** → enter `priyanshugupta.com` → choose the **Free** plan.
+2. Cloudflare gives you two nameservers. Update your domain registrar to use those two nameservers (if not already on Cloudflare).
+3. Wait until `priyanshugupta.com` shows **Active** in Cloudflare.
 
 ## 3. Log in with Wrangler (from `wish-site/`)
 ```bash
@@ -26,7 +26,7 @@ npx wrangler d1 execute nywish-db --remote --file=./schema.sql
 
 ## 5. Create a Turnstile widget
 1. In Cloudflare Dashboard → **Turnstile** → **Add widget**.
-2. Hostname: `hostgpt.in` (and `www.hostgpt.in` if used). Mode: **Managed**.
+2. Hostname: `ny.priyanshugupta.com`. Mode: **Managed**.
 3. Copy the **public Site Key** into `wrangler.toml` under `[vars]`:
    ```toml
    ENVIRONMENT = "production"
@@ -48,7 +48,7 @@ npx wrangler secret put ADMIN_TOKEN
 npm run build
 npx wrangler deploy
 ```
-In Cloudflare Dashboard → **Workers & Pages** → `nywish-2027` → **Settings → Domains & Routes**, attach `hostgpt.in`.
+In Cloudflare Dashboard → **Workers & Pages** → `nywish-2027` → **Settings → Domains & Routes**, add custom domain `ny.priyanshugupta.com` (Cloudflare automatically creates the DNS record and TLS certificate).
 
 ## 8. Back up the database anytime
 ```bash
@@ -61,6 +61,6 @@ In Cloudflare Dashboard → **Security → WAF → Rate limiting rules**, add a 
 
 ## 10. Deleting a reported wish (admin)
 ```bash
-curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" https://hostgpt.in/api/admin/reported
-curl -X DELETE -H "Authorization: Bearer YOUR_ADMIN_TOKEN" https://hostgpt.in/api/admin/wishes/SLUG
+curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" https://ny.priyanshugupta.com/api/admin/reported
+curl -X DELETE -H "Authorization: Bearer YOUR_ADMIN_TOKEN" https://ny.priyanshugupta.com/api/admin/wishes/SLUG
 ```

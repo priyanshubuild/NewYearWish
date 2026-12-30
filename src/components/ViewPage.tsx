@@ -181,7 +181,7 @@ export function ViewPage({
             aria-label="Go to home page"
           >
             <span className="brand__name">
-              NY27 <span className="brand__sep">/</span> <span className="brand__domain">hostgpt.in</span>
+              NY27 <span className="brand__sep">/</span> <span className="brand__domain">ny.priyanshugupta.com</span>
             </span>
           </button>
 
