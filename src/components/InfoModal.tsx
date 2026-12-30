@@ -88,7 +88,7 @@ export function InfoModal({ kind, onClose }: InfoModalProps) {
                     <strong>Motion</strong> — MIT License
                   </li>
                   <li>
-                    <strong>Google Fonts</strong> — Space Grotesk, Playfair Display, Cormorant Garamond, Instrument Serif, Inter &amp; JetBrains Mono (SIL OFL)
+                    <strong>Google Fonts</strong> — Space Grotesk, Playfair Display, Inter, Noto Sans Devanagari &amp; JetBrains Mono (SIL OFL)
                   </li>
                 </ul>
               </div>
