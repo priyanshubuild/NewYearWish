@@ -51,7 +51,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     revealDelayMs: 6800,
     defaultReveal: 'glow',
     kind: 'embed',
-    embedSrc: '/animations/spiderman-in-dots/index.html?embed=1&v=3',
+    embedSrc: '/animations/spiderman-in-dots/index.html?embed=1&v=4',
   },
   {
     id: 'doom-in-dots',
