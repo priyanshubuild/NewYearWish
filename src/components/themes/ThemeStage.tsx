@@ -4,6 +4,9 @@ import { getThemeMeta, type RevealStyle, type ThemeId } from '../../../shared/va
 const PythonMosaicTheme = lazy(() =>
   import('./PythonMosaicTheme').then((mod) => ({ default: mod.PythonMosaicTheme }))
 );
+const LetterBouquetTheme = lazy(() =>
+  import('./LetterBouquetTheme').then((mod) => ({ default: mod.LetterBouquetTheme }))
+);
 
 interface ThemeStageProps {
   theme: ThemeId | string;
@@ -15,11 +18,10 @@ interface ThemeStageProps {
 }
 
 /**
- * Unified stage that renders:
- * - Actual extracted MIT WebGL/Canvas HTML animations (fireworks.html, dahlia.html)
- * - Faithfully color- & word-matched Canvas 2D bouquet animations for all Python themes
- * And reveals the sender's plain-text message in that theme's exact matched font,
- * color gradient, screen placement (top/bottom), reveal motion, and golden timing.
+ * Unified stage rendering:
+ * - Letter Bouquet (original folding handwritten letter -> word-bouquet on #000)
+ * - Actual extracted MIT WebGL/Canvas animations (fireworks.html, dahlia.html)
+ * - Python-matched colorful character-mosaic bouquets
  */
 export function ThemeStage({
   theme,
@@ -46,11 +48,20 @@ export function ThemeStage({
     return () => window.clearTimeout(id);
   }, [compact, meta.id, meta.revealDelayMs, activeReveal]);
 
+  if (meta.kind === 'letter-bouquet') {
+    return (
+      <div className={`stage ${compact ? 'stage--compact' : 'stage--full'} ${className}`.trim()}>
+        <Suspense fallback={<div className="stage__fallback" aria-hidden="true" />}>
+          <LetterBouquetTheme name={name} message={message} compact={compact} />
+        </Suspense>
+      </div>
+    );
+  }
+
   const hasText = Boolean(name.trim() || message.trim());
 
   return (
     <div className={`stage ${compact ? 'stage--compact' : 'stage--full'} ${className}`.trim()}>
-      {/* Actual animation layer on pure #000 */}
       {meta.kind === 'embed' && meta.embedSrc ? (
         <iframe
           key={meta.embedSrc}
@@ -66,23 +77,18 @@ export function ThemeStage({
         </Suspense>
       )}
 
-      {/* Subtle readability gradient only on the message's zone (top or bottom) */}
       <div
         className={`stage__scrim stage__scrim--${meta.placement}`}
         aria-hidden="true"
       />
 
-      {/* Matched colorful message overlay */}
       {hasText && (
         <div
           className={`stage__message stage__message--${meta.placement} reveal-${activeReveal} ${
             revealed ? 'is-revealed' : ''
           }`}
         >
-          <span
-            className="stage__eyebrow"
-            style={{ color: meta.accent }}
-          >
+          <span className="stage__eyebrow" style={{ color: meta.accent }}>
             HAPPY NEW YEAR 2027
           </span>
 
@@ -100,12 +106,7 @@ export function ThemeStage({
           )}
 
           {message.trim() && (
-            <p
-              className="stage__body"
-              style={{
-                color: meta.textColor,
-              }}
-            >
+            <p className="stage__body" style={{ color: meta.textColor }}>
               {message.trim()}
             </p>
           )}

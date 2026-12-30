@@ -2,6 +2,7 @@ export const MAX_NAME_LENGTH = 30;
 export const MAX_MESSAGE_LENGTH = 300;
 
 export const ALLOWED_THEMES = [
+  'letter-bouquet',
   'fireworks',
   'dahlia',
   'kokina',
@@ -49,12 +50,25 @@ export interface ThemeMeta {
   /** Default reveal motion matching the animation's tempo. */
   defaultReveal: RevealStyle['id'];
   /** Kind of renderer used. */
-  kind: 'embed' | 'mosaic';
+  kind: 'embed' | 'mosaic' | 'letter-bouquet';
   /** Source HTML path for extracted MIT web animations. */
   embedSrc?: string;
 }
 
 export const THEME_OPTIONS: ThemeMeta[] = [
+  {
+    id: 'letter-bouquet',
+    label: 'Letter Bouquet',
+    accent: '#F5B79C',
+    gradient: 'linear-gradient(90deg, #F6E2C4 0%, #EE7A6A 48%, #B81D4A 100%)',
+    textColor: '#FFF5EB',
+    fontFamily: "'Playfair Display', Georgia, serif",
+    fontStyle: 'italic',
+    placement: 'top',
+    revealDelayMs: 400,
+    defaultReveal: 'bloom',
+    kind: 'letter-bouquet',
+  },
   {
     id: 'fireworks',
     label: 'Fireworks',

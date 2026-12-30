@@ -62,8 +62,8 @@ export function CreateWishModal({
 }: CreateWishModalProps) {
   const [name, setName] = useState(initialName.slice(0, MAX_NAME_LENGTH));
   const [message, setMessage] = useState('');
-  const [theme, setTheme] = useState<ThemeId>('fireworks');
-  const [revealStyle, setRevealStyle] = useState<RevealStyle['id']>('glow');
+  const [theme, setTheme] = useState<ThemeId>('letter-bouquet');
+  const [revealStyle, setRevealStyle] = useState<RevealStyle['id']>('bloom');
 
   const [deck, setDeck] = useState<number[]>(() =>
     Array.from({ length: SUGGESTIONS.length }, (_, i) => i)
