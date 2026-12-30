@@ -76,10 +76,10 @@ export function InfoModal({ kind, onClose }: InfoModalProps) {
                 <p>Open-source tools &amp; licensed animations used on this site:</p>
                 <ul>
                   <li>
-                    <strong>Dahlia Bouquet &amp; Fireworks in Code</strong> — MIT License, Copyright (c) 2026 Rohit (CodeSmash). Notice preserved in <code>/animations/LICENSE-codesmash.txt</code>.
+                    <strong>Dahlia Bouquet &amp; Fireworks in Code</strong> — MIT License, Copyright (c) 2026 Rohit (CodeSmash). Notices preserved in <code>/animations/dahlia/LICENSE.txt</code> &amp; <code>/animations/fireworks/LICENSE.txt</code>.
                   </li>
                   <li>
-                    <strong>DOOM, in dots</strong> — Code MIT License, Copyright (c) 2026 RohitN22595; 3D model &ldquo;Victor von Doom&rdquo; by Little Cammie (CC BY 4.0). Notice preserved in <code>/animations/LICENSE-doom-in-dots.txt</code>.
+                    <strong>DOOM, in dots</strong> — Code MIT License, Copyright (c) 2026 RohitN22595; 3D model &ldquo;Victor von Doom&rdquo; by Little Cammie (CC BY 4.0). Notice preserved in <code>/animations/doom-in-dots/LICENSE.txt</code>.
                   </li>
                   <li>
                     <strong>React, Vite &amp; TypeScript</strong> — MIT / Apache-2.0

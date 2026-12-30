@@ -21,7 +21,7 @@ animations/letter-bouquet/
 animations/wish-bouquet/
 public/animations/wish-bouquet/
 
-# Raw 27MB+ doom-in-dots-main folder (MIT/CC BY 4.0) — keep extracted copy or host separately for 25MB CF limit
+# Raw 27MB+ doom-in-dots-main folder (MIT/CC BY 4.0) — keep extracted copy split for 25MB CF limit
 animations/doom-in-dots-main/
-public/animations/doom-in-dots.html
-public/animations/doom-dots-*.js
+public/animations/doom-in-dots/index.html
+public/animations/doom-in-dots/doom-dots-*.js

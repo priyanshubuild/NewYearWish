@@ -50,7 +50,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     revealDelayMs: 4200,
     defaultReveal: 'glow',
     kind: 'embed',
-    embedSrc: '/animations/doom-in-dots.html?embed=1',
+    embedSrc: '/animations/doom-in-dots/index.html?embed=1',
   },
   {
     id: 'wish-bouquet',
@@ -78,7 +78,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     revealDelayMs: 3600,
     defaultReveal: 'glow',
     kind: 'embed',
-    embedSrc: '/animations/fireworks.html?embed=1',
+    embedSrc: '/animations/fireworks/index.html?embed=1',
   },
   {
     id: 'dahlia',
@@ -92,7 +92,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     revealDelayMs: 2800,
     defaultReveal: 'bloom',
     kind: 'embed',
-    embedSrc: '/animations/dahlia.html?embed=1',
+    embedSrc: '/animations/dahlia/index.html?embed=1',
   },
 ];
 
