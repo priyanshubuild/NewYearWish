@@ -1,0 +1,21 @@
+name = "nywish-2027"
+main = "worker/index.ts"
+compatibility_date = "2025-12-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/w/*"]
+
+[vars]
+ENVIRONMENT = "development"
+# Public Turnstile site key (safe to commit once created; NOT the secret key).
+# Keep empty for local dev to use local dev mode.
+TURNSTILE_SITE_KEY = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nywish-db"
+# Replace with your real D1 database_id from `wrangler d1 create nywish-db` before deploying.
+database_id = "00000000-0000-0000-0000-000000000000"

@@ -1,0 +1,14 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+*.tsbuildinfo
+
+# Keep third-party reference folders local only — never commit or push
+animations/dahlia-bouquet-main/
+animations/fireworks-in-code-main/

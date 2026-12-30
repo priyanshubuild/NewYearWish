@@ -1,0 +1,8 @@
+# Copy to .dev.vars for local Wrangler testing ONLY. Never commit real secrets.
+# In production, run:
+#   wrangler secret put TURNSTILE_SECRET_KEY
+#   wrangler secret put ADMIN_TOKEN
+
+# Optional Cloudflare official dummy testing secret for local dev:
+# TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+# ADMIN_TOKEN=replace-with-a-long-random-local-token
