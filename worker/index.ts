@@ -16,6 +16,7 @@ export interface Env {
 interface WishRow {
   slug: string;
   name: string;
+  sender: string;
   message: string;
   theme: string;
   created_at: number;
@@ -260,7 +261,13 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
       return json({ error: 'Expected JSON request body.' }, 415);
     }
 
-    let body: { name?: unknown; message?: unknown; theme?: unknown; turnstileToken?: unknown };
+    let body: {
+      name?: unknown;
+      sender?: unknown;
+      message?: unknown;
+      theme?: unknown;
+      turnstileToken?: unknown;
+    };
     try {
       const raw = await request.text();
       if (raw.length > 4096) {
@@ -273,6 +280,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 
     const validation = validateWishInput({
       name: body.name,
+      sender: body.sender,
       message: body.message,
       theme: body.theme,
     });
@@ -289,14 +297,15 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 
     const prefix = nameToSlugPrefix(validation.name);
     const createdAt = Date.now();
+    const sender = validation.sender || '';
 
     for (let attempt = 0; attempt < 3; attempt++) {
       const slug = `${prefix}-${random8()}`;
       try {
         await env.DB.prepare(
-          'INSERT INTO wishes (slug, name, message, theme, created_at, reports, hidden) VALUES (?1, ?2, ?3, ?4, ?5, 0, 0)'
+          'INSERT INTO wishes (slug, name, sender, message, theme, created_at, reports, hidden) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, 0)'
         )
-          .bind(slug, validation.name, validation.message, validation.theme, createdAt)
+          .bind(slug, validation.name, sender, validation.message, validation.theme, createdAt)
           .run();
 
         return json(
@@ -385,10 +394,10 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     }
 
     const row = await env.DB.prepare(
-      'SELECT slug, name, message, theme FROM wishes WHERE slug = ?1 AND hidden = 0'
+      'SELECT slug, name, sender, message, theme FROM wishes WHERE slug = ?1 AND hidden = 0'
     )
       .bind(slug)
-      .first<Pick<WishRow, 'slug' | 'name' | 'message' | 'theme'>>();
+      .first<Pick<WishRow, 'slug' | 'name' | 'sender' | 'message' | 'theme'>>();
 
     if (!row) {
       return json({ error: 'Wish not found.' }, 404);
@@ -398,6 +407,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
       locked: false,
       slug: row.slug,
       name: row.name,
+      sender: row.sender || '',
       message: row.message,
       theme: row.theme,
       timezone,
@@ -414,7 +424,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     }
 
     const { results } = await env.DB.prepare(
-      'SELECT slug, name, message, theme, created_at, reports, hidden FROM wishes WHERE reports > 0 ORDER BY reports DESC, created_at DESC LIMIT 100'
+      'SELECT slug, name, sender, message, theme, created_at, reports, hidden FROM wishes WHERE reports > 0 ORDER BY reports DESC, created_at DESC LIMIT 100'
     ).all<WishRow>();
 
     return json({ wishes: results });

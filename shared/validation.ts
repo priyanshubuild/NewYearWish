@@ -2,18 +2,9 @@ export const MAX_NAME_LENGTH = 30;
 export const MAX_MESSAGE_LENGTH = 300;
 
 export const ALLOWED_THEMES = [
+  'wish-bouquet',
   'fireworks',
   'dahlia',
-  'kokina',
-  'lantern-tulips',
-  'butterfly',
-  'peonies',
-  'sunflower',
-  'lavender',
-  'watercolor',
-  'daisy',
-  'poppies',
-  'crystal-rose',
 ] as const;
 
 export type ThemeId = (typeof ALLOWED_THEMES)[number];
@@ -33,28 +24,33 @@ export const REVEAL_STYLES: RevealStyle[] = [
 export interface ThemeMeta {
   id: ThemeId;
   label: string;
-  /** Primary bright accent color matching the animation on #000. */
   accent: string;
-  /** CSS linear-gradient used on swatch and matched message title. */
   gradient: string;
-  /** Body text color tuned for high readability over pure black + animation. */
   textColor: string;
-  /** Font family matched to the animation's mood. */
   fontFamily: string;
   fontStyle: 'normal' | 'italic';
-  /** Best open screen area based on the animation's composition. */
   placement: 'top' | 'bottom';
-  /** Seconds after animation starts when the sender's message appears. */
   revealDelayMs: number;
-  /** Default reveal motion matching the animation's tempo. */
   defaultReveal: RevealStyle['id'];
-  /** Kind of renderer used. */
-  kind: 'embed' | 'mosaic';
-  /** Source HTML path for extracted MIT web animations. */
-  embedSrc?: string;
+  kind: 'embed' | 'postmessage-embed';
+  embedSrc: string;
 }
 
 export const THEME_OPTIONS: ThemeMeta[] = [
+  {
+    id: 'wish-bouquet',
+    label: 'Wish Bouquet',
+    accent: '#F5B79C',
+    gradient: 'linear-gradient(90deg, #F6E2C4 0%, #EE7A6A 48%, #B81D4A 100%)',
+    textColor: '#FFF5EB',
+    fontFamily: "'Playfair Display', Georgia, serif",
+    fontStyle: 'italic',
+    placement: 'top',
+    revealDelayMs: 400,
+    defaultReveal: 'bloom',
+    kind: 'postmessage-embed',
+    embedSrc: '/animations/wish-bouquet/index.html',
+  },
   {
     id: 'fireworks',
     label: 'Fireworks',
@@ -82,136 +78,6 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     defaultReveal: 'bloom',
     kind: 'embed',
     embedSrc: '/animations/dahlia.html?embed=1',
-  },
-  {
-    id: 'kokina',
-    label: 'Winter Kokina',
-    accent: '#FF3022',
-    gradient: 'linear-gradient(90deg, #FF3022 0%, #FFA640 55%, #70A476 100%)',
-    textColor: '#FFF0ED',
-    fontFamily: "'Playfair Display', Georgia, serif",
-    fontStyle: 'normal',
-    placement: 'top',
-    revealDelayMs: 1600,
-    defaultReveal: 'drift',
-    kind: 'mosaic',
-  },
-  {
-    id: 'lantern-tulips',
-    label: 'Lantern Tulips',
-    accent: '#FF9654',
-    gradient: 'linear-gradient(90deg, #FF9654 0%, #FFD6A5 55%, #CED67A 100%)',
-    textColor: '#FFF5EB',
-    fontFamily: "'Instrument Serif', Georgia, serif",
-    fontStyle: 'italic',
-    placement: 'top',
-    revealDelayMs: 1800,
-    defaultReveal: 'glow',
-    kind: 'mosaic',
-  },
-  {
-    id: 'butterfly',
-    label: 'Butterfly Blossoms',
-    accent: '#FFC47C',
-    gradient: 'linear-gradient(90deg, #FFC47C 0%, #FFD6A8 50%, #CED6EC 100%)',
-    textColor: '#FFF8F0',
-    fontFamily: "'Cormorant Garamond', Georgia, serif",
-    fontStyle: 'italic',
-    placement: 'bottom',
-    revealDelayMs: 2000,
-    defaultReveal: 'drift',
-    kind: 'mosaic',
-  },
-  {
-    id: 'peonies',
-    label: 'Luminous Peonies',
-    accent: '#FA6C96',
-    gradient: 'linear-gradient(90deg, #FA6C96 0%, #FF9E80 55%, #FFD4E2 100%)',
-    textColor: '#FFF2F6',
-    fontFamily: "'Playfair Display', Georgia, serif",
-    fontStyle: 'italic',
-    placement: 'top',
-    revealDelayMs: 1800,
-    defaultReveal: 'bloom',
-    kind: 'mosaic',
-  },
-  {
-    id: 'sunflower',
-    label: 'Sunflowers',
-    accent: '#FFB816',
-    gradient: 'linear-gradient(90deg, #FFB816 0%, #FFD24A 60%, #FFECCD 100%)',
-    textColor: '#FFF9E8',
-    fontFamily: "'Space Grotesk', sans-serif",
-    fontStyle: 'normal',
-    placement: 'top',
-    revealDelayMs: 1600,
-    defaultReveal: 'rise',
-    kind: 'mosaic',
-  },
-  {
-    id: 'lavender',
-    label: 'Lavender Glow',
-    accent: '#C492FF',
-    gradient: 'linear-gradient(90deg, #9682FF 0%, #C492FF 55%, #E0E4FF 100%)',
-    textColor: '#F5F2FF',
-    fontFamily: "'Cormorant Garamond', Georgia, serif",
-    fontStyle: 'italic',
-    placement: 'bottom',
-    revealDelayMs: 1800,
-    defaultReveal: 'drift',
-    kind: 'mosaic',
-  },
-  {
-    id: 'watercolor',
-    label: 'Watercolor Blooms',
-    accent: '#FF8428',
-    gradient: 'linear-gradient(90deg, #FF8428 0%, #FF99B0 55%, #F0B668 100%)',
-    textColor: '#FFF5ED',
-    fontFamily: "'Instrument Serif', Georgia, serif",
-    fontStyle: 'normal',
-    placement: 'top',
-    revealDelayMs: 1900,
-    defaultReveal: 'bloom',
-    kind: 'mosaic',
-  },
-  {
-    id: 'daisy',
-    label: 'Golden Daisies',
-    accent: '#FFC418',
-    gradient: 'linear-gradient(90deg, #FAF7F0 0%, #FFC418 55%, #F4840C 100%)',
-    textColor: '#FFFDF5',
-    fontFamily: "'Space Grotesk', sans-serif",
-    fontStyle: 'normal',
-    placement: 'bottom',
-    revealDelayMs: 1600,
-    defaultReveal: 'rise',
-    kind: 'mosaic',
-  },
-  {
-    id: 'poppies',
-    label: 'Silk Poppies',
-    accent: '#FFAF7A',
-    gradient: 'linear-gradient(90deg, #E05A47 0%, #FFAF7A 55%, #FFF0E2 100%)',
-    textColor: '#FFF4EC',
-    fontFamily: "'Playfair Display', Georgia, serif",
-    fontStyle: 'italic',
-    placement: 'top',
-    revealDelayMs: 1900,
-    defaultReveal: 'drift',
-    kind: 'mosaic',
-  },
-  {
-    id: 'crystal-rose',
-    label: 'Crystal Rose',
-    accent: '#FF7896',
-    gradient: 'linear-gradient(90deg, #CEDAF6 0%, #FFCEE0 50%, #FF7896 100%)',
-    textColor: '#FFF4F7',
-    fontFamily: "'Cormorant Garamond', Georgia, serif",
-    fontStyle: 'normal',
-    placement: 'bottom',
-    revealDelayMs: 2100,
-    defaultReveal: 'glow',
-    kind: 'mosaic',
   },
 ];
 
@@ -261,12 +127,14 @@ export interface WishValidationResult {
   ok: boolean;
   error?: string;
   name?: string;
+  sender?: string;
   message?: string;
   theme?: ThemeId;
 }
 
 export function validateWishInput(input: {
   name: unknown;
+  sender?: unknown;
   message: unknown;
   theme: unknown;
 }): WishValidationResult {
@@ -275,6 +143,7 @@ export function validateWishInput(input: {
   }
 
   const name = sanitizeName(input.name);
+  const sender = typeof input.sender === 'string' ? sanitizeName(input.sender) : '';
   const message = sanitizeMessage(input.message);
 
   if (!name) {
@@ -285,6 +154,13 @@ export function validateWishInput(input: {
   }
   if (containsLink(name)) {
     return { ok: false, error: 'Links are not allowed in the name.' };
+  }
+
+  if (sender && countChars(sender) > MAX_NAME_LENGTH) {
+    return { ok: false, error: `Sender name must be ${MAX_NAME_LENGTH} characters or fewer.` };
+  }
+  if (sender && containsLink(sender)) {
+    return { ok: false, error: 'Links are not allowed in the sender name.' };
   }
 
   if (!message) {
@@ -301,7 +177,7 @@ export function validateWishInput(input: {
     return { ok: false, error: 'Please select a valid theme.' };
   }
 
-  return { ok: true, name, message, theme: input.theme };
+  return { ok: true, name, sender, message, theme: input.theme };
 }
 
 export function nameToSlugPrefix(name: string): string {

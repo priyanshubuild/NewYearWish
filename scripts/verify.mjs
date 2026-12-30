@@ -95,14 +95,15 @@ try {
     console.log(`   PASS  Rejected ${item.label} (400)`);
   }
 
-  // Test valid creation + locked non-leak
+  // Test valid creation + sender + locked non-leak
   const okRes = await fetch(`${BASE_URL}/api/wishes`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       name: 'Priya',
+      sender: 'Aarav',
       message: 'Wishing you a bright and joyful 2027!',
-      theme: 'dahlia',
+      theme: 'wish-bouquet',
     }),
   });
   assert.equal(okRes.status, 201, `Expected 201 create, got ${okRes.status}`);
@@ -116,13 +117,15 @@ try {
   const viewData = await viewRes.json();
   if (viewData.locked) {
     assert.equal('name' in viewData, false, 'Locked response must not leak name!');
+    assert.equal('sender' in viewData, false, 'Locked response must not leak sender!');
     assert.equal('message' in viewData, false, 'Locked response must not leak message!');
     assert.equal('theme' in viewData, false, 'Locked response must not leak theme!');
     assert.equal(typeof viewData.secondsRemaining, 'number');
     console.log(`   PASS  Locked view leaks zero fields (${viewData.secondsRemaining}s left in ${viewData.timezone})`);
   } else {
     assert.equal(viewData.name, 'Priya');
-    assert.equal(viewData.theme, 'letter-blooms');
+    assert.equal(viewData.sender, 'Aarav');
+    assert.equal(viewData.theme, 'wish-bouquet');
     console.log('   PASS  Unlocked view returned saved content cleanly');
   }
 

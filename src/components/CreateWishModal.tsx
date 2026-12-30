@@ -61,9 +61,10 @@ export function CreateWishModal({
   onOpenWish,
 }: CreateWishModalProps) {
   const [name, setName] = useState(initialName.slice(0, MAX_NAME_LENGTH));
+  const [sender, setSender] = useState('');
   const [message, setMessage] = useState('');
-  const [theme, setTheme] = useState<ThemeId>('fireworks');
-  const [revealStyle, setRevealStyle] = useState<RevealStyle['id']>('glow');
+  const [theme, setTheme] = useState<ThemeId>('wish-bouquet');
+  const [revealStyle, setRevealStyle] = useState<RevealStyle['id']>('bloom');
 
   const [deck, setDeck] = useState<number[]>(() =>
     Array.from({ length: SUGGESTIONS.length }, (_, i) => i)
@@ -185,15 +186,15 @@ export function CreateWishModal({
   }, [deck.length, deckOffset]);
 
   const hasLinkWarning = useMemo(
-    () => containsLink(name) || containsLink(message),
-    [name, message]
+    () => containsLink(name) || containsLink(sender) || containsLink(message),
+    [name, sender, message]
   );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitLockRef.current || isSubmitting) return;
 
-    const validation = validateWishInput({ name, message, theme });
+    const validation = validateWishInput({ name, sender, message, theme });
     if (!validation.ok) {
       setError(validation.error || 'Please check your wish and try again.');
       return;
@@ -214,6 +215,7 @@ export function CreateWishModal({
         cache: 'no-store',
         body: JSON.stringify({
           name: validation.name,
+          sender: validation.sender,
           message: validation.message,
           theme: validation.theme,
           turnstileToken,
@@ -281,6 +283,7 @@ export function CreateWishModal({
   const handleWriteAnother = () => {
     setCreated(null);
     setName('');
+    setSender('');
     setMessage('');
     setError(null);
     setCopied(false);
@@ -391,27 +394,52 @@ export function CreateWishModal({
                   onSubmit={(e) => void handleSubmit(e)}
                   noValidate
                 >
-                  <div className="wfield">
-                    <div className="wfield__top">
-                      <label htmlFor="modal-name" className="wfield__label">
-                        Recipient Name
-                      </label>
-                      <span className="wfield__count">
-                        {countChars(name)}/{MAX_NAME_LENGTH}
-                      </span>
+                  <div className="wfield-row">
+                    <div className="wfield">
+                      <div className="wfield__top">
+                        <label htmlFor="modal-name" className="wfield__label">
+                          To (Recipient)
+                        </label>
+                        <span className="wfield__count">
+                          {countChars(name)}/{MAX_NAME_LENGTH}
+                        </span>
+                      </div>
+                      <input
+                        id="modal-name"
+                        type="text"
+                        className="wfield__input"
+                        placeholder="Recipient name"
+                        value={name}
+                        onChange={(e) => {
+                          setName(Array.from(e.target.value).slice(0, MAX_NAME_LENGTH).join(''));
+                          setError(null);
+                        }}
+                        autoComplete="off"
+                      />
                     </div>
-                    <input
-                      id="modal-name"
-                      type="text"
-                      className="wfield__input"
-                      placeholder="Who is this wish for?"
-                      value={name}
-                      onChange={(e) => {
-                        setName(Array.from(e.target.value).slice(0, MAX_NAME_LENGTH).join(''));
-                        setError(null);
-                      }}
-                      autoComplete="off"
-                    />
+
+                    <div className="wfield">
+                      <div className="wfield__top">
+                        <label htmlFor="modal-sender" className="wfield__label">
+                          From (Your Name)
+                        </label>
+                        <span className="wfield__count">
+                          {countChars(sender)}/{MAX_NAME_LENGTH}
+                        </span>
+                      </div>
+                      <input
+                        id="modal-sender"
+                        type="text"
+                        className="wfield__input"
+                        placeholder="Your name (optional)"
+                        value={sender}
+                        onChange={(e) => {
+                          setSender(Array.from(e.target.value).slice(0, MAX_NAME_LENGTH).join(''));
+                          setError(null);
+                        }}
+                        autoComplete="off"
+                      />
+                    </div>
                   </div>
 
                   <div className="wfield">
@@ -542,6 +570,7 @@ export function CreateWishModal({
                       theme={theme}
                       revealStyle={revealStyle}
                       name={name.trim() || 'Alex'}
+                      sender={sender.trim() || 'Priyanshu'}
                       message={
                         message.trim() ||
                         'Wishing you calm mornings, bright nights, and a joyful 2027!'

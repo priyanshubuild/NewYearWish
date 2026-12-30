@@ -18,6 +18,7 @@ type ViewState =
       status: 'unlocked';
       slug: string;
       name: string;
+      sender: string;
       message: string;
       theme: string;
       timezone: string;
@@ -60,6 +61,7 @@ export function ViewPage({
         timezone?: string;
         slug?: string;
         name?: string;
+        sender?: string;
         message?: string;
         theme?: string;
         error?: string;
@@ -88,6 +90,7 @@ export function ViewPage({
         status: 'unlocked',
         slug: data.slug || slug,
         name: data.name || '',
+        sender: data.sender || '',
         message: data.message || '',
         theme: data.theme || 'fireworks',
         timezone: data.timezone || 'Asia/Kolkata',
@@ -155,7 +158,7 @@ export function ViewPage({
               <button
                 type="button"
                 className="pill-btn pill-btn--accent"
-                onClick={() => onWishBack(state.name)}
+                onClick={() => onWishBack(state.sender || state.name)}
               >
                 Wish back
               </button>
@@ -173,6 +176,7 @@ export function ViewPage({
           <ThemeStage
             theme={state.theme}
             name={state.name}
+            sender={state.sender}
             message={state.message}
           />
           <button

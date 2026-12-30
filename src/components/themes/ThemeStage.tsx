@@ -1,28 +1,27 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getThemeMeta, type RevealStyle, type ThemeId } from '../../../shared/validation';
-
-const PythonMosaicTheme = lazy(() =>
-  import('./PythonMosaicTheme').then((mod) => ({ default: mod.PythonMosaicTheme }))
-);
 
 interface ThemeStageProps {
   theme: ThemeId | string;
   revealStyle?: RevealStyle['id'];
   name?: string;
+  sender?: string;
   message?: string;
   compact?: boolean;
   className?: string;
 }
 
 /**
- * Unified stage rendering ONLY themes backed by animations/:
- * - Actual extracted MIT WebGL/Canvas animations (fireworks.html, dahlia.html)
- * - Python-matched colorful character-mosaic bouquets from animations/*.py
+ * Unified stage rendering full-quality live animations:
+ * - Wish Bouquet (local animations/wish-bouquet/ via postMessage — user's To, Message, From on paper)
+ * - Fireworks in Code (extracted MIT Canvas 2D hanabi shell over bridge)
+ * - Dahlia Bouquet (extracted MIT WebGL 440k-dot bouquet)
  */
 export function ThemeStage({
   theme,
   revealStyle,
   name = '',
+  sender = '',
   message = '',
   compact = false,
   className = '',
@@ -30,6 +29,8 @@ export function ThemeStage({
   const meta = getThemeMeta(theme);
   const activeReveal = revealStyle || meta.defaultReveal;
   const [revealed, setRevealed] = useState(compact);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const frameReadyRef = useRef(false);
 
   useEffect(() => {
     if (compact) {
@@ -44,24 +45,81 @@ export function ThemeStage({
     return () => window.clearTimeout(id);
   }, [compact, meta.id, meta.revealDelayMs, activeReveal]);
 
-  const hasText = Boolean(name.trim() || message.trim());
+  // Send user's exact To / Message / From privately into wish-bouquet via postMessage
+  useEffect(() => {
+    if (meta.kind !== 'postmessage-embed') {
+      frameReadyRef.current = false;
+      return;
+    }
 
-  return (
-    <div className={`stage ${compact ? 'stage--compact' : 'stage--full'} ${className}`.trim()}>
-      {meta.kind === 'embed' && meta.embedSrc ? (
+    const sendGift = (keep: boolean) => {
+      const win = iframeRef.current?.contentWindow;
+      if (!win) return;
+      win.postMessage(
+        {
+          type: 'codesmash:gift',
+          canSave: !compact,
+          keep,
+          fields: {
+            name: name.trim(),
+            message: message.trim() || 'Happy New Year 2027!',
+            from: sender.trim(),
+          },
+        },
+        window.location.origin
+      );
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      if (event.data?.type === 'codesmash:ready') {
+        frameReadyRef.current = true;
+        sendGift(false);
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+
+    let debounceId: number | undefined;
+    if (frameReadyRef.current) {
+      debounceId = window.setTimeout(() => sendGift(true), 420);
+    }
+
+    return () => {
+      window.removeEventListener('message', onMessage);
+      if (debounceId !== undefined) window.clearTimeout(debounceId);
+    };
+  }, [meta.kind, name, sender, message, compact]);
+
+  // Wish Bouquet renders To, Message, and From directly on its paper letter & bouquet!
+  if (meta.kind === 'postmessage-embed') {
+    return (
+      <div className={`stage ${compact ? 'stage--compact' : 'stage--full'} ${className}`.trim()}>
         <iframe
+          ref={iframeRef}
           key={meta.embedSrc}
           src={meta.embedSrc}
           title={`${meta.label} animation`}
           className="stage__iframe"
-          sandbox="allow-scripts allow-same-origin"
+          sandbox="allow-scripts allow-same-origin allow-downloads"
           loading="eager"
         />
-      ) : (
-        <Suspense fallback={<div className="stage__fallback" aria-hidden="true" />}>
-          <PythonMosaicTheme theme={meta.id} compact={compact} className="stage__canvas" />
-        </Suspense>
-      )}
+      </div>
+    );
+  }
+
+  const hasText = Boolean(name.trim() || message.trim());
+
+  return (
+    <div className={`stage ${compact ? 'stage--compact' : 'stage--full'} ${className}`.trim()}>
+      <iframe
+        key={meta.embedSrc}
+        src={meta.embedSrc}
+        title={`${meta.label} animation`}
+        className="stage__iframe"
+        sandbox="allow-scripts allow-same-origin"
+        loading="eager"
+      />
 
       <div
         className={`stage__scrim stage__scrim--${meta.placement}`}
@@ -96,6 +154,24 @@ export function ThemeStage({
               {message.trim()}
             </p>
           )}
+        </div>
+      )}
+
+      {/* Elegant sender signature anchored cleanly at the bottom */}
+      {sender.trim() && (
+        <div
+          className={`from-badge ${compact ? 'from-badge--compact' : ''} ${
+            revealed ? 'is-revealed' : ''
+          }`}
+        >
+          <span className="from-badge__line" style={{ background: meta.accent }} aria-hidden="true" />
+          <span className="from-badge__label">From</span>
+          <span
+            className="from-badge__name"
+            style={{ backgroundImage: meta.gradient }}
+          >
+            {sender.trim()}
+          </span>
         </div>
       )}
     </div>

@@ -4,6 +4,7 @@
 CREATE TABLE IF NOT EXISTS wishes (
   slug TEXT PRIMARY KEY NOT NULL,
   name TEXT NOT NULL CHECK (length(name) <= 30),
+  sender TEXT NOT NULL DEFAULT '' CHECK (length(sender) <= 30),
   message TEXT NOT NULL CHECK (length(message) <= 300),
   theme TEXT NOT NULL,
   created_at INTEGER NOT NULL,

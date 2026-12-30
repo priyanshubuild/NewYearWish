@@ -15,3 +15,8 @@ animations/fireworks-in-code-main/
 
 # Local database backups (never commit user wishes)
 backups/
+
+# Local-only third-party reference — do not commit or push without written permission
+animations/letter-bouquet/
+animations/wish-bouquet/
+public/animations/wish-bouquet/
