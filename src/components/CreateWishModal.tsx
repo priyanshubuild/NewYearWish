@@ -63,7 +63,7 @@ export function CreateWishModal({
   const [name, setName] = useState(initialName.slice(0, MAX_NAME_LENGTH));
   const [sender, setSender] = useState('');
   const [message, setMessage] = useState('');
-  const [theme, setTheme] = useState<ThemeId>('midnight-bloom');
+  const [theme, setTheme] = useState<ThemeId>('doom-in-dots');
   const [revealStyle, setRevealStyle] = useState<RevealStyle['id']>('glow');
 
   const [deck, setDeck] = useState<number[]>(() =>
@@ -292,8 +292,8 @@ export function CreateWishModal({
 
   const waUrl = created
     ? `https://wa.me/?text=${encodeURIComponent(
-        `I made a New Year 2027 wish for you. Open it at midnight: ${created.fullUrl}`
-      )}`
+      `I made a New Year 2027 wish for you. Open it at midnight: ${created.fullUrl}`
+    )}`
     : '#';
 
   return (

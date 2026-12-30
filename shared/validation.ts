@@ -2,10 +2,10 @@ export const MAX_NAME_LENGTH = 30;
 export const MAX_MESSAGE_LENGTH = 300;
 
 export const ALLOWED_THEMES = [
+  'doom-in-dots',
   'wish-bouquet',
   'fireworks',
   'dahlia',
-  'doom-in-dots',
 ] as const;
 
 export type ThemeId = (typeof ALLOWED_THEMES)[number];
@@ -38,6 +38,20 @@ export interface ThemeMeta {
 }
 
 export const THEME_OPTIONS: ThemeMeta[] = [
+  {
+    id: 'doom-in-dots',
+    label: 'Doom in Dots',
+    accent: '#A7FFC4',
+    gradient: 'linear-gradient(90deg, #A7FFC4 0%, #56D38C 48%, #D8F5E5 100%)',
+    textColor: '#E6F9EE',
+    fontFamily: "'Space Grotesk', sans-serif",
+    fontStyle: 'normal',
+    placement: 'bottom',
+    revealDelayMs: 4200,
+    defaultReveal: 'glow',
+    kind: 'embed',
+    embedSrc: '/animations/doom-in-dots.html?embed=1',
+  },
   {
     id: 'wish-bouquet',
     label: 'Wish Bouquet',
@@ -79,20 +93,6 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     defaultReveal: 'bloom',
     kind: 'embed',
     embedSrc: '/animations/dahlia.html?embed=1',
-  },
-  {
-    id: 'doom-in-dots',
-    label: 'Doom in Dots',
-    accent: '#A7FFC4',
-    gradient: 'linear-gradient(90deg, #A7FFC4 0%, #56D38C 48%, #D8F5E5 100%)',
-    textColor: '#E6F9EE',
-    fontFamily: "'Space Grotesk', sans-serif",
-    fontStyle: 'normal',
-    placement: 'bottom',
-    revealDelayMs: 4200,
-    defaultReveal: 'glow',
-    kind: 'embed',
-    embedSrc: '/animations/doom-in-dots.html?embed=1',
   },
 ];
 
