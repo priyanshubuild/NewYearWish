@@ -1,5 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { getThemeMeta, type RevealStyle, type ThemeId } from '../../../shared/validation';
+
+const MidnightBloomTheme = lazy(() =>
+  import('./MidnightBloomTheme').then((mod) => ({ default: mod.MidnightBloomTheme }))
+);
 
 interface ThemeStageProps {
   theme: ThemeId | string;
@@ -13,7 +17,8 @@ interface ThemeStageProps {
 
 /**
  * Unified stage rendering full-quality live animations:
- * - Wish Bouquet (local animations/wish-bouquet/ via postMessage — user's To, Message, From on paper)
+ * - Midnight Bloom (100% original note -> comet -> 3D golden-angle flower-firework)
+ * - Wish Bouquet (local animations/wish-bouquet/ via postMessage)
  * - Fireworks in Code (extracted MIT Canvas 2D hanabi shell over bridge)
  * - Dahlia Bouquet (extracted MIT WebGL 440k-dot bouquet)
  */
@@ -45,7 +50,6 @@ export function ThemeStage({
     return () => window.clearTimeout(id);
   }, [compact, meta.id, meta.revealDelayMs, activeReveal]);
 
-  // Send user's exact To / Message / From privately into wish-bouquet via postMessage
   useEffect(() => {
     if (meta.kind !== 'postmessage-embed') {
       frameReadyRef.current = false;
@@ -90,6 +94,31 @@ export function ThemeStage({
       if (debounceId !== undefined) window.clearTimeout(debounceId);
     };
   }, [meta.kind, name, sender, message, compact]);
+
+  // Original Midnight Bloom theme
+  if (meta.kind === 'original') {
+    return (
+      <div className={`stage ${compact ? 'stage--compact' : 'stage--full'} ${className}`.trim()}>
+        <Suspense fallback={<div className="stage__fallback" aria-hidden="true" />}>
+          <MidnightBloomTheme
+            name={name}
+            sender={sender}
+            message={message}
+            compact={compact}
+          />
+        </Suspense>
+        {sender.trim() && (
+          <div className={`from-badge ${compact ? 'from-badge--compact' : ''}`}>
+            <span className="from-badge__line" style={{ background: meta.accent }} aria-hidden="true" />
+            <span className="from-badge__label">From</span>
+            <span className="from-badge__name" style={{ backgroundImage: meta.gradient }}>
+              {sender.trim()}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   // Wish Bouquet renders To, Message, and From directly on its paper letter & bouquet!
   if (meta.kind === 'postmessage-embed') {
@@ -157,7 +186,6 @@ export function ThemeStage({
         </div>
       )}
 
-      {/* Elegant sender signature anchored cleanly at the bottom */}
       {sender.trim() && (
         <div
           className={`from-badge ${compact ? 'from-badge--compact' : ''} ${

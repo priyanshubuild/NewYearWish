@@ -2,6 +2,7 @@ export const MAX_NAME_LENGTH = 30;
 export const MAX_MESSAGE_LENGTH = 300;
 
 export const ALLOWED_THEMES = [
+  'midnight-bloom',
   'wish-bouquet',
   'fireworks',
   'dahlia',
@@ -32,11 +33,24 @@ export interface ThemeMeta {
   placement: 'top' | 'bottom';
   revealDelayMs: number;
   defaultReveal: RevealStyle['id'];
-  kind: 'embed' | 'postmessage-embed';
-  embedSrc: string;
+  kind: 'embed' | 'postmessage-embed' | 'original';
+  embedSrc?: string;
 }
 
 export const THEME_OPTIONS: ThemeMeta[] = [
+  {
+    id: 'midnight-bloom',
+    label: 'Midnight Bloom',
+    accent: '#FFD166',
+    gradient: 'linear-gradient(90deg, #FFD166 0%, #FF4F9A 45%, #B48CFF 78%, #7DD3FC 100%)',
+    textColor: '#FFF7EA',
+    fontFamily: "'Playfair Display', Georgia, serif",
+    fontStyle: 'italic',
+    placement: 'top',
+    revealDelayMs: 400,
+    defaultReveal: 'glow',
+    kind: 'original',
+  },
   {
     id: 'wish-bouquet',
     label: 'Wish Bouquet',
