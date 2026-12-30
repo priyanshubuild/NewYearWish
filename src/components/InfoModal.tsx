@@ -79,6 +79,9 @@ export function InfoModal({ kind, onClose }: InfoModalProps) {
                     <strong>Dahlia Bouquet &amp; Fireworks in Code</strong> — MIT License, Copyright (c) 2026 Rohit (CodeSmash). Notice preserved in <code>/animations/LICENSE-codesmash.txt</code>.
                   </li>
                   <li>
+                    <strong>DOOM, in dots</strong> — Code MIT License, Copyright (c) 2026 RohitN22595; 3D model &ldquo;Victor von Doom&rdquo; by Little Cammie (CC BY 4.0). Notice preserved in <code>/animations/LICENSE-doom-in-dots.txt</code>.
+                  </li>
+                  <li>
                     <strong>React, Vite &amp; TypeScript</strong> — MIT / Apache-2.0
                   </li>
                   <li>
