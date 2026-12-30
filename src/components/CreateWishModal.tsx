@@ -63,7 +63,7 @@ export function CreateWishModal({
   const [name, setName] = useState(initialName.slice(0, MAX_NAME_LENGTH));
   const [sender, setSender] = useState('');
   const [message, setMessage] = useState('');
-  const [theme, setTheme] = useState<ThemeId>('doom-in-dots');
+  const [theme, setTheme] = useState<ThemeId>('spiderman-in-dots');
   const [revealStyle, setRevealStyle] = useState<RevealStyle['id']>('glow');
 
   const [deck, setDeck] = useState<number[]>(() =>

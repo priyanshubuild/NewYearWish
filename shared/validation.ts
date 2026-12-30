@@ -2,6 +2,7 @@ export const MAX_NAME_LENGTH = 30;
 export const MAX_MESSAGE_LENGTH = 300;
 
 export const ALLOWED_THEMES = [
+  'spiderman-in-dots',
   'doom-in-dots',
   'wish-bouquet',
   'fireworks',
@@ -38,6 +39,20 @@ export interface ThemeMeta {
 }
 
 export const THEME_OPTIONS: ThemeMeta[] = [
+  {
+    id: 'spiderman-in-dots',
+    label: 'Spider-Man in Dots',
+    accent: '#FF4557',
+    gradient: 'linear-gradient(90deg, #FF2E43 0%, #FFE6C7 48%, #4DA3FF 100%)',
+    textColor: '#FFF3F5',
+    fontFamily: "'Space Grotesk', sans-serif",
+    fontStyle: 'normal',
+    placement: 'bottom',
+    revealDelayMs: 4400,
+    defaultReveal: 'glow',
+    kind: 'embed',
+    embedSrc: '/animations/spiderman-in-dots/index.html?embed=1',
+  },
   {
     id: 'doom-in-dots',
     label: 'Doom in Dots',
