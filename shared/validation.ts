@@ -49,7 +49,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     revealDelayMs: 400,
     defaultReveal: 'bloom',
     kind: 'postmessage-embed',
-    embedSrc: '/animations/wish-bouquet/index.html',
+    embedSrc: '/animations/wish-bouquet/index.html?v=32',
   },
   {
     id: 'fireworks',
