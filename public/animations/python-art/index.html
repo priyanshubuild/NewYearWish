@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,viewport-fit=cover">
+<title>Python Artwork</title>
+<style>
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
+    background: #000000;
+  }
+  .stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000000;
+    touch-action: none;
+    cursor: grab;
+    overflow: hidden;
+  }
+  .stage.drag { cursor: grabbing; }
+  .art {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    transform-origin: center center;
+    will-change: transform, opacity;
+    opacity: 0;
+    transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .art.is-ready { opacity: 1; }
+  .art--full {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+  }
+  #hint {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    text-align: center;
+    font: 11px/1.3 system-ui, sans-serif;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.42);
+    pointer-events: none;
+    transition: opacity 0.8s ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .art { transition: opacity 0.2s ease; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <img id="prev" class="art" alt="" decoding="async" fetchpriority="high" />
+  <img id="full" class="art art--full" alt="" decoding="async" fetchpriority="high" />
+</div>
+<div id="hint">Pinch or scroll to zoom · Drag to pan · Double-tap to reset</div>
+<script>
+(() => {
+  const ALLOWED = new Set([
+    'butterfly-blossoms',
+    'crystal-rose',
+    'daisy-bouquet',
+    'kokina-bouquet',
+    'lantern-tulips',
+    'lavender-bouquet',
+    'lily-bouquet',
+    'love-heart',
+    'luminous-peonies',
+    'silk-poppies',
+    'sunflower-bouquet',
+    'watercolor-blooms',
+  ]);
+
+  const params = new URLSearchParams(location.search);
+  const artId = params.get('art') || 'crystal-rose';
+  const embed = params.has('embed');
+  const previewOnly = params.has('preview');
+  const hint = document.getElementById('hint');
+  if (embed || previewOnly) hint.style.display = 'none';
+  else setTimeout(() => { hint.style.opacity = '0'; }, 4200);
+
+  if (!ALLOWED.has(artId)) return;
+
+  const prevEl = document.getElementById('prev');
+  const fullEl = document.getElementById('full');
+  const stage = document.getElementById('stage');
+
+  const previewUrl = `/animations/python-art/${artId}-preview.webp`;
+  const fullUrl = `/animations/python-art/${artId}.webp`;
+
+  // Load instant tiny preview first (and ONLY preview when inside the picker modal!)
+  prevEl.addEventListener('load', () => prevEl.classList.add('is-ready'), { once: true });
+  prevEl.src = previewUrl;
+
+  if (!previewOnly) {
+    // Load the single full 1080x1920 pixel-identical WebP right away and crossfade cleanly
+    fullEl.addEventListener('load', () => {
+      fullEl.classList.add('is-ready');
+      setTimeout(() => { prevEl.style.opacity = '0'; }, 800);
+    }, { once: true });
+    fullEl.src = fullUrl;
+  } else {
+    fullEl.remove();
+  }
+
+  // Smooth pinch/wheel zoom, pan, and mobile double-tap zoom
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const view = {
+    scale: 1, scaleTo: 1,
+    x: 0, y: 0, xTo: 0, yTo: 0,
+    ptrs: new Map(),
+    pinchDist: 0,
+    lastX: 0, lastY: 0,
+    lastTap: 0,
+    enter: reduced ? 1 : 0,
+  };
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const clampPan = () => {
+    const mx = Math.max(0, (view.scaleTo - 1) * innerWidth * 0.48);
+    const my = Math.max(0, (view.scaleTo - 1) * innerHeight * 0.48);
+    view.xTo = clamp(view.xTo, -mx, mx);
+    view.yTo = clamp(view.yTo, -my, my);
+  };
+  const resetView = () => { view.scaleTo = 1; view.xTo = 0; view.yTo = 0; };
+  const toggleZoom = () => {
+    if (view.scaleTo > 1.15) resetView();
+    else { view.scaleTo = 2.25; view.xTo = 0; view.yTo = 0; }
+  };
+
+  const applyTransform = () => {
+    const e = 1 - Math.pow(1 - view.enter, 3);
+    const s = view.scale * (0.965 + 0.035 * e);
+    const tr = `translate3d(${view.x.toFixed(2)}px, ${view.y.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+    prevEl.style.transform = tr;
+    if (fullEl.isConnected) fullEl.style.transform = tr;
+  };
+
+  let lastTs = performance.now();
+  const loop = (ts) => {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (view.enter < 1) view.enter = Math.min(1, view.enter + dt * 1.15);
+    view.scale += (view.scaleTo - view.scale) * 0.16;
+    view.x += (view.xTo - view.x) * 0.16;
+    view.y += (view.yTo - view.y) * 0.16;
+    applyTransform();
+    if (
+      view.enter < 1 ||
+      Math.abs(view.scaleTo - view.scale) > 0.001 ||
+      Math.abs(view.xTo - view.x) > 0.1 ||
+      Math.abs(view.yTo - view.y) > 0.1 ||
+      view.ptrs.size > 0
+    ) {
+      rafId = requestAnimationFrame(loop);
+    } else {
+      rafId = 0;
+    }
+  };
+  let rafId = requestAnimationFrame(loop);
+  const kick = () => { if (!rafId) { lastTs = performance.now(); rafId = requestAnimationFrame(loop); } };
+
+  stage.addEventListener('pointerdown', (e) => {
+    stage.setPointerCapture(e.pointerId);
+    view.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (view.ptrs.size === 1) {
+      view.lastX = e.clientX;
+      view.lastY = e.clientY;
+      stage.classList.add('drag');
+    } else if (view.ptrs.size === 2) {
+      const [a, b] = [...view.ptrs.values()];
+      view.pinchDist = Math.hypot(b.x - a.x, b.y - a.y);
+    }
+    kick();
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!view.ptrs.has(e.pointerId)) return;
+    view.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (view.ptrs.size === 2) {
+      const [a, b] = [...view.ptrs.values()];
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      if (view.pinchDist > 8) {
+        view.scaleTo = clamp(view.scaleTo * (dist / view.pinchDist), 0.9, 4.0);
+        if (view.scaleTo <= 1.03) { view.xTo = 0; view.yTo = 0; }
+        else clampPan();
+      }
+      view.pinchDist = dist;
+      kick();
+    } else if (view.ptrs.size === 1 && view.scaleTo > 1.03) {
+      view.xTo += e.clientX - view.lastX;
+      view.yTo += e.clientY - view.lastY;
+      view.lastX = e.clientX;
+      view.lastY = e.clientY;
+      clampPan();
+      kick();
+    }
+  });
+
+  const endPtr = (e) => {
+    const wasSingle = view.ptrs.size === 1;
+    view.ptrs.delete(e.pointerId);
+    if (view.ptrs.size < 2) view.pinchDist = 0;
+    if (!view.ptrs.size) stage.classList.remove('drag');
+    if (e.type === 'pointerup' && e.pointerType !== 'mouse' && wasSingle) {
+      const now = performance.now();
+      if (now - view.lastTap < 280) { toggleZoom(); view.lastTap = 0; kick(); }
+      else view.lastTap = now;
+    }
+  };
+  stage.addEventListener('pointerup', endPtr);
+  stage.addEventListener('pointercancel', endPtr);
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    view.scaleTo = clamp(view.scaleTo * Math.exp(-e.deltaY * 0.0014), 0.9, 4.0);
+    if (view.scaleTo <= 1.03) { view.xTo = 0; view.yTo = 0; }
+    else clampPan();
+    kick();
+  }, { passive: false });
+  stage.addEventListener('dblclick', () => { toggleZoom(); kick(); });
+})();
+</script>
+</body>
+</html>

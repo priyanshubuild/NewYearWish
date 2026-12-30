@@ -109,12 +109,33 @@ export function ThemeStage({
   }
 
   const hasText = Boolean(name.trim() || message.trim());
+  const isPythonArt = meta.embedSrc.includes('/animations/python-art/');
+  const frameSrc =
+    compact && isPythonArt ? `${meta.embedSrc}&preview=1` : meta.embedSrc;
+
+  // On shared full view, preload the single chosen Python artwork at highest priority first.
+  useEffect(() => {
+    if (compact || !isPythonArt) return;
+    const match = meta.embedSrc.match(/[?&]art=([a-z0-9-]+)/);
+    if (!match) return;
+    const href = `/animations/python-art/${match[1]}.webp`;
+    if (document.querySelector(`link[rel="preload"][href="${href}"]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = href;
+    link.setAttribute('fetchpriority', 'high');
+    document.head.appendChild(link);
+    return () => {
+      link.remove();
+    };
+  }, [compact, isPythonArt, meta.embedSrc]);
 
   return (
     <div className={`stage ${compact ? 'stage--compact' : 'stage--full'} ${className}`.trim()}>
       <iframe
-        key={meta.embedSrc}
-        src={meta.embedSrc}
+        key={frameSrc}
+        src={frameSrc}
         title={`${meta.label} animation`}
         className="stage__iframe"
         sandbox="allow-scripts allow-same-origin"
