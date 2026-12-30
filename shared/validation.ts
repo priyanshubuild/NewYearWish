@@ -1,40 +1,233 @@
 export const MAX_NAME_LENGTH = 30;
 export const MAX_MESSAGE_LENGTH = 300;
 
-export interface ThemeOption {
-  id: ThemeId;
-  label: string;
-  note: string;
-}
-
 export const ALLOWED_THEMES = [
   'fireworks',
-  'bloom',
-  'lanterns',
-  'rose',
-  'letter-blooms',
+  'dahlia',
+  'kokina',
+  'lantern-tulips',
+  'butterfly',
+  'peonies',
+  'sunflower',
+  'lavender',
+  'watercolor',
+  'daisy',
+  'poppies',
+  'crystal-rose',
 ] as const;
 
 export type ThemeId = (typeof ALLOWED_THEMES)[number];
 
-export const THEME_OPTIONS: ThemeOption[] = [
-  { id: 'fireworks', label: 'Fireworks', note: 'Night sky burst' },
-  { id: 'bloom', label: 'Bloom', note: 'Golden-angle spiral' },
-  { id: 'lanterns', label: 'Lanterns', note: 'Drifting sky lights' },
-  { id: 'rose', label: 'Rose', note: 'Letter bouquet (3D)' },
-  { id: 'letter-blooms', label: 'Letter Blooms', note: 'Folding note petals' },
+export interface RevealStyle {
+  id: 'rise' | 'glow' | 'bloom' | 'drift';
+  label: string;
+}
+
+export const REVEAL_STYLES: RevealStyle[] = [
+  { id: 'rise', label: 'Soft Rise' },
+  { id: 'glow', label: 'Neon Glow' },
+  { id: 'bloom', label: 'Fade Bloom' },
+  { id: 'drift', label: 'Drift Up' },
 ];
+
+export interface ThemeMeta {
+  id: ThemeId;
+  label: string;
+  /** Primary bright accent color matching the animation on #000. */
+  accent: string;
+  /** CSS linear-gradient used on swatch and matched message title. */
+  gradient: string;
+  /** Body text color tuned for high readability over pure black + animation. */
+  textColor: string;
+  /** Font family matched to the animation's mood. */
+  fontFamily: string;
+  fontStyle: 'normal' | 'italic';
+  /** Best open screen area based on the animation's composition. */
+  placement: 'top' | 'bottom';
+  /** Seconds after animation starts when the sender's message appears. */
+  revealDelayMs: number;
+  /** Default reveal motion matching the animation's tempo. */
+  defaultReveal: RevealStyle['id'];
+  /** Kind of renderer used. */
+  kind: 'embed' | 'mosaic';
+  /** Source HTML path for extracted MIT web animations. */
+  embedSrc?: string;
+}
+
+export const THEME_OPTIONS: ThemeMeta[] = [
+  {
+    id: 'fireworks',
+    label: 'Fireworks',
+    accent: '#FFD166',
+    gradient: 'linear-gradient(90deg, #FFD166 0%, #FF6B9D 55%, #7DD3FC 100%)',
+    textColor: '#FFF5E0',
+    fontFamily: "'Space Grotesk', sans-serif",
+    fontStyle: 'normal',
+    placement: 'top',
+    revealDelayMs: 3600,
+    defaultReveal: 'glow',
+    kind: 'embed',
+    embedSrc: '/animations/fireworks.html?embed=1',
+  },
+  {
+    id: 'dahlia',
+    label: 'Dahlia Bouquet',
+    accent: '#FF4F9A',
+    gradient: 'linear-gradient(90deg, #FF4F9A 0%, #FFB347 50%, #B48CFF 100%)',
+    textColor: '#FFF2F8',
+    fontFamily: "'Playfair Display', Georgia, serif",
+    fontStyle: 'italic',
+    placement: 'bottom',
+    revealDelayMs: 2800,
+    defaultReveal: 'bloom',
+    kind: 'embed',
+    embedSrc: '/animations/dahlia.html?embed=1',
+  },
+  {
+    id: 'kokina',
+    label: 'Winter Kokina',
+    accent: '#FF3022',
+    gradient: 'linear-gradient(90deg, #FF3022 0%, #FFA640 55%, #70A476 100%)',
+    textColor: '#FFF0ED',
+    fontFamily: "'Playfair Display', Georgia, serif",
+    fontStyle: 'normal',
+    placement: 'top',
+    revealDelayMs: 1600,
+    defaultReveal: 'drift',
+    kind: 'mosaic',
+  },
+  {
+    id: 'lantern-tulips',
+    label: 'Lantern Tulips',
+    accent: '#FF9654',
+    gradient: 'linear-gradient(90deg, #FF9654 0%, #FFD6A5 55%, #CED67A 100%)',
+    textColor: '#FFF5EB',
+    fontFamily: "'Instrument Serif', Georgia, serif",
+    fontStyle: 'italic',
+    placement: 'top',
+    revealDelayMs: 1800,
+    defaultReveal: 'glow',
+    kind: 'mosaic',
+  },
+  {
+    id: 'butterfly',
+    label: 'Butterfly Blossoms',
+    accent: '#FFC47C',
+    gradient: 'linear-gradient(90deg, #FFC47C 0%, #FFD6A8 50%, #CED6EC 100%)',
+    textColor: '#FFF8F0',
+    fontFamily: "'Cormorant Garamond', Georgia, serif",
+    fontStyle: 'italic',
+    placement: 'bottom',
+    revealDelayMs: 2000,
+    defaultReveal: 'drift',
+    kind: 'mosaic',
+  },
+  {
+    id: 'peonies',
+    label: 'Luminous Peonies',
+    accent: '#FA6C96',
+    gradient: 'linear-gradient(90deg, #FA6C96 0%, #FF9E80 55%, #FFD4E2 100%)',
+    textColor: '#FFF2F6',
+    fontFamily: "'Playfair Display', Georgia, serif",
+    fontStyle: 'italic',
+    placement: 'top',
+    revealDelayMs: 1800,
+    defaultReveal: 'bloom',
+    kind: 'mosaic',
+  },
+  {
+    id: 'sunflower',
+    label: 'Sunflowers',
+    accent: '#FFB816',
+    gradient: 'linear-gradient(90deg, #FFB816 0%, #FFD24A 60%, #FFECCD 100%)',
+    textColor: '#FFF9E8',
+    fontFamily: "'Space Grotesk', sans-serif",
+    fontStyle: 'normal',
+    placement: 'top',
+    revealDelayMs: 1600,
+    defaultReveal: 'rise',
+    kind: 'mosaic',
+  },
+  {
+    id: 'lavender',
+    label: 'Lavender Glow',
+    accent: '#C492FF',
+    gradient: 'linear-gradient(90deg, #9682FF 0%, #C492FF 55%, #E0E4FF 100%)',
+    textColor: '#F5F2FF',
+    fontFamily: "'Cormorant Garamond', Georgia, serif",
+    fontStyle: 'italic',
+    placement: 'bottom',
+    revealDelayMs: 1800,
+    defaultReveal: 'drift',
+    kind: 'mosaic',
+  },
+  {
+    id: 'watercolor',
+    label: 'Watercolor Blooms',
+    accent: '#FF8428',
+    gradient: 'linear-gradient(90deg, #FF8428 0%, #FF99B0 55%, #F0B668 100%)',
+    textColor: '#FFF5ED',
+    fontFamily: "'Instrument Serif', Georgia, serif",
+    fontStyle: 'normal',
+    placement: 'top',
+    revealDelayMs: 1900,
+    defaultReveal: 'bloom',
+    kind: 'mosaic',
+  },
+  {
+    id: 'daisy',
+    label: 'Golden Daisies',
+    accent: '#FFC418',
+    gradient: 'linear-gradient(90deg, #FAF7F0 0%, #FFC418 55%, #F4840C 100%)',
+    textColor: '#FFFDF5',
+    fontFamily: "'Space Grotesk', sans-serif",
+    fontStyle: 'normal',
+    placement: 'bottom',
+    revealDelayMs: 1600,
+    defaultReveal: 'rise',
+    kind: 'mosaic',
+  },
+  {
+    id: 'poppies',
+    label: 'Silk Poppies',
+    accent: '#FFAF7A',
+    gradient: 'linear-gradient(90deg, #E05A47 0%, #FFAF7A 55%, #FFF0E2 100%)',
+    textColor: '#FFF4EC',
+    fontFamily: "'Playfair Display', Georgia, serif",
+    fontStyle: 'italic',
+    placement: 'top',
+    revealDelayMs: 1900,
+    defaultReveal: 'drift',
+    kind: 'mosaic',
+  },
+  {
+    id: 'crystal-rose',
+    label: 'Crystal Rose',
+    accent: '#FF7896',
+    gradient: 'linear-gradient(90deg, #CEDAF6 0%, #FFCEE0 50%, #FF7896 100%)',
+    textColor: '#FFF4F7',
+    fontFamily: "'Cormorant Garamond', Georgia, serif",
+    fontStyle: 'normal',
+    placement: 'bottom',
+    revealDelayMs: 2100,
+    defaultReveal: 'glow',
+    kind: 'mosaic',
+  },
+];
+
+export function getThemeMeta(id: string): ThemeMeta {
+  return THEME_OPTIONS.find((t) => t.id === id) || THEME_OPTIONS[0];
+}
 
 export function isValidTheme(value: unknown): value is ThemeId {
   return typeof value === 'string' && (ALLOWED_THEMES as readonly string[]).includes(value);
 }
 
-/** Count Unicode code points accurately for Hindi Devanagari & emoji. */
+/** Count Unicode code points accurately for multilingual text & emoji. */
 export function countChars(text: string): number {
   return Array.from(text).length;
 }
 
-/** Normalize user text while preserving Hindi characters and single/double newlines. */
 export function sanitizeName(raw: string): string {
   return raw
     .replace(/[\u0000-\u001F\u007F]/g, '')
@@ -111,7 +304,6 @@ export function validateWishInput(input: {
   return { ok: true, name, message, theme: input.theme };
 }
 
-/** Build a URL-safe slug prefix from a recipient name (ASCII fallback for Hindi names). */
 export function nameToSlugPrefix(name: string): string {
   const cleaned = name
     .normalize('NFKD')

@@ -96,10 +96,10 @@ export function MyWishesDrawer({
                   <p>You haven&apos;t created any wishes on this device yet.</p>
                   <button
                     type="button"
-                    className="btn btn--primary"
+                    className="cta-primary cta-primary--sm"
                     onClick={() => onNavigate('/create')}
                   >
-                    Make a wish <span className="btn__arrow" aria-hidden="true">→</span>
+                    Make a Wish
                   </button>
                 </div>
               ) : (

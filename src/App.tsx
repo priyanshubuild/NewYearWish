@@ -1,11 +1,11 @@
-import { Suspense, lazy, useCallback, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useRoute } from './lib/router';
 import { loadMyWishes, removeMyWish, saveMyWish, type SavedWishEntry } from './lib/myWishes';
 import { HomePage } from './components/HomePage';
 import { MyWishesDrawer } from './components/MyWishesDrawer';
 
-const CreatePage = lazy(() =>
-  import('./components/CreatePage').then((mod) => ({ default: mod.CreatePage }))
+const CreateWishModal = lazy(() =>
+  import('./components/CreateWishModal').then((mod) => ({ default: mod.CreateWishModal }))
 );
 const ViewPage = lazy(() =>
   import('./components/ViewPage').then((mod) => ({ default: mod.ViewPage }))
@@ -14,7 +14,6 @@ const ViewPage = lazy(() =>
 function RouteFallback() {
   return (
     <div className="route-fallback" role="status" aria-live="polite">
-      <span className="pulse-dot" aria-hidden="true" />
       <span>Loading…</span>
     </div>
   );
@@ -24,6 +23,26 @@ export function App() {
   const { route, navigate } = useRoute();
   const [myWishes, setMyWishes] = useState<SavedWishEntry[]>(() => loadMyWishes());
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [wishModalOpen, setWishModalOpen] = useState(false);
+  const [prefillName, setPrefillName] = useState('');
+
+  // Open the pop-up automatically if someone lands on /create or /create?to=Name
+  useEffect(() => {
+    if (route.page === 'create') {
+      setPrefillName(route.prefillName || '');
+      setWishModalOpen(true);
+      navigate('/', true);
+    }
+  }, [route, navigate]);
+
+  const handleOpenWishModal = useCallback((initial = '') => {
+    setPrefillName(initial);
+    setWishModalOpen(true);
+  }, []);
+
+  const handleCloseWishModal = useCallback(() => {
+    setWishModalOpen(false);
+  }, []);
 
   const handleWishSaved = useCallback((entry: SavedWishEntry) => {
     setMyWishes(saveMyWish(entry));
@@ -33,38 +52,37 @@ export function App() {
     setMyWishes(removeMyWish(slug));
   }, []);
 
-  const openDrawer = useCallback(() => setDrawerOpen(true), []);
-  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
-
   return (
     <>
-      {route.page === 'home' && (
-        <HomePage
-          onMakeWish={() => navigate('/create')}
-          myWishesCount={myWishes.length}
-          onOpenMyWishes={openDrawer}
-        />
-      )}
-
-      {route.page === 'create' && (
-        <Suspense fallback={<RouteFallback />}>
-          <CreatePage
-            initialName={route.prefillName}
-            onNavigate={navigate}
-            onWishSaved={handleWishSaved}
-            myWishesCount={myWishes.length}
-            onOpenMyWishes={openDrawer}
-          />
-        </Suspense>
-      )}
-
-      {route.page === 'view' && (
+      {route.page === 'view' ? (
         <Suspense fallback={<RouteFallback />}>
           <ViewPage
             slug={route.slug}
-            onNavigate={navigate}
+            onHome={() => navigate('/')}
+            onWishBack={(name) => {
+              navigate('/');
+              handleOpenWishModal(name);
+            }}
             myWishesCount={myWishes.length}
-            onOpenMyWishes={openDrawer}
+            onOpenMyWishes={() => setDrawerOpen(true)}
+          />
+        </Suspense>
+      ) : (
+        <HomePage
+          onMakeWish={() => handleOpenWishModal('')}
+          myWishesCount={myWishes.length}
+          onOpenMyWishes={() => setDrawerOpen(true)}
+        />
+      )}
+
+      {wishModalOpen && (
+        <Suspense fallback={null}>
+          <CreateWishModal
+            open={wishModalOpen}
+            initialName={prefillName}
+            onClose={handleCloseWishModal}
+            onWishSaved={handleWishSaved}
+            onOpenWish={(url) => navigate(url)}
           />
         </Suspense>
       )}
@@ -72,10 +90,14 @@ export function App() {
       <MyWishesDrawer
         open={drawerOpen}
         wishes={myWishes}
-        onClose={closeDrawer}
+        onClose={() => setDrawerOpen(false)}
         onNavigate={(to) => {
-          closeDrawer();
-          navigate(to);
+          setDrawerOpen(false);
+          if (to === '/create') {
+            handleOpenWishModal('');
+          } else {
+            navigate(to);
+          }
         }}
         onRemove={handleWishRemoved}
       />

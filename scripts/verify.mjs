@@ -72,7 +72,7 @@ try {
   const cfgRes = await fetch(`${BASE_URL}/api/config`);
   if (!cfgRes.ok) throw new Error(`config HTTP ${cfgRes.status}`);
   assert.equal(cfgRes.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal(cfgRes.headers.get('x-frame-options'), 'DENY');
+  assert.equal(cfgRes.headers.get('x-frame-options'), 'SAMEORIGIN');
   assert.match(cfgRes.headers.get('x-robots-tag') || '', /noindex/i);
   assert.match(cfgRes.headers.get('cache-control') || '', /no-store/i);
   console.log('   PASS  Security headers & no-store cache control');
@@ -101,8 +101,8 @@ try {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       name: 'Priya',
-      message: 'Happy 2027! 2027 में सब अच्छा हो।',
-      theme: 'letter-blooms',
+      message: 'Wishing you a bright and joyful 2027!',
+      theme: 'dahlia',
     }),
   });
   assert.equal(okRes.status, 201, `Expected 201 create, got ${okRes.status}`);

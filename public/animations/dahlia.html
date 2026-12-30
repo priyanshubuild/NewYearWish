@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dahlia Point-Lines</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  canvas.drag{cursor:grabbing}
+  #hint{position:fixed;left:0;right:0;bottom:18px;text-align:center;font:13px/1.4 system-ui,sans-serif;
+        color:rgba(255,255,255,.55);letter-spacing:.04em;pointer-events:none;transition:opacity 1.2s}
+  #reel{position:fixed;inset:0;pointer-events:none;font-family:'Segoe UI',system-ui,sans-serif;color:#fff;text-align:center}
+  .cap{position:absolute;left:0;right:0;opacity:0;text-shadow:0 2px 18px rgba(0,0,0,.9)}
+  .cap b{display:block;font-weight:800;letter-spacing:-.01em}
+  .cap i{display:block;font-style:normal;opacity:.85}
+  .top{top:7%}.top b{font-size:64px;line-height:1.05;margin-top:14px;
+       background:linear-gradient(90deg,#ff4f9a,#ffb347,#b48cff);-webkit-background-clip:text;color:transparent}
+  .top i{font-size:28px;margin-top:6px}
+  .chip{display:inline-block;font:600 20px/1 Consolas,monospace;padding:10px 18px;border:2px solid rgba(255,255,255,.75);border-radius:30px;letter-spacing:.08em}
+  .low{bottom:7%;font-size:26px;letter-spacing:.03em;opacity:0}
+  .low b{display:inline;color:#ff7ab3}
+  .end{bottom:9%}.end b{font-size:62px;background:linear-gradient(90deg,#ff4f9a,#ffb347,#ffe066,#b48cff);-webkit-background-clip:text;color:transparent}
+  .end i{font-size:26px;margin:8px 0 22px}
+  .top b,.end b{text-shadow:none;filter:drop-shadow(0 2px 10px rgba(0,0,0,.85))}
+  .tag{display:inline-block;font:600 24px/1 Consolas,monospace;padding:12px 22px;border-radius:30px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35)}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hint">drag to rotate · scroll or pinch to zoom · double-click to reset</div>
+<div id="reel" hidden>
+  <div class="cap top" id="capTop"><span class="chip">&gt;_ code → bloom</span><b>440,000 dots</b><i>become seven dahlias</i></div>
+  <div class="cap low" id="capGold">petals on a <b>137.5°</b> golden spiral</div>
+  <div class="cap low" id="capMid">no images · no 3D models · just math</div>
+  <div class="cap low" id="capZoom">this one flower is <b>~84,000 dots</b></div>
+  <div class="cap end" id="capEnd"><b>Dahlia Bouquet</b><i>one HTML file · pure WebGL</i><span class="tag">@codesmash.rohit</span></div>
+</div>
+<script>
+/*
+  Dahlia Point-Lines · CodeSmash
+  A bouquet of seven dahlias in seven colours, drawn from ~300,000 coloured points and thin lines in plain WebGL.
+  Every petal is a parametric surface sampled into dots; petals are placed on a
+  golden-angle spiral, just like a real dahlia head.
+
+  Controls: drag = rotate · scroll / pinch = zoom · double-click = reset view
+            Space = pause · R = replay the bloom
+  URL ?still = skip the intro (for screenshots)
+*/
+const TAU = Math.PI * 2, GOLDEN = Math.PI * (3 - Math.sqrt(5));
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+
+// ---------- seeded random (mulberry32) so the flower is the same every load ----------
+let seed = 7041993;
+function rand() {
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const rnd = (a, b) => a + rand() * (b - a);
+
+// ---------- small math helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const mixC = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const randDir = () => norm([rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)]);
+const LIGHT = norm([-0.45, 0.6, 0.7]);
+
+// a local coordinate system whose Z axis points along `axis`
+function basis(origin, axis) {
+  const Z = norm(axis);
+  let X = cross([0, 1, 0], Z);
+  X = Math.hypot(...X) < 1e-3 ? [1, 0, 0] : norm(X);
+  const Y = cross(Z, X);
+  return {
+    pt: p => [origin[0] + X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2],
+              origin[1] + X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2],
+              origin[2] + X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2]],
+    Z,
+  };
+}
+
+// ---------- geometry buffers: pos(3) col(3) vec(3) seed tipFlag delay = 12 floats ----------
+const DOTS = [], FUZZ = [], WEB = [], samples = [];
+function dot(p, c, d) { DOTS.push(p[0], p[1], p[2], c[0], c[1], c[2], 0, 0, 0, rand(), 0, d); }
+function fuzz(arr, p, v, c0, c1, d) {
+  const s = rand();
+  arr.push(p[0], p[1], p[2], c0[0], c0[1], c0[2], v[0], v[1], v[2], s, 0, d);
+  arr.push(p[0], p[1], p[2], c1[0], c1[1], c1[2], v[0], v[1], v[2], s, 1, d);
+}
+
+// light a colour by its surface normal, with grain and the odd sparkle
+function shade(c, n, ao = 1) {
+  const diff = Math.max(0, dot3(n, LIGHT));
+  let k = (0.24 + 0.95 * diff) * ao * (0.8 + 0.4 * rand());
+  if (rand() < 0.035) k *= 1.5;
+  return [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];
+}
+
+// sample a surface pos(u,v) (u 0..1 base→tip, v -1..1 edge→edge) into dots
+function sampleSurface(pos, count, colorAt, opt) {
+  const e = 0.003, every = opt.every || 13;
+  for (let i = 0; i < count; i++) {
+    const u = Math.pow(rand(), opt.uExp || 1), v = rnd(-1, 1);
+    const P = pos(u, v);
+    const du = u < 1 - e ? sub(pos(u + e, v), P) : sub(P, pos(u - e, v));
+    const dv = v < 1 - e ? sub(pos(u, v + e), P) : sub(P, pos(u, v - e));
+    let n = norm(cross(du, dv));
+    const front = n[2] >= 0;                     // is the front face toward the camera?
+    if (!front) n = mul(n, -1);
+    const c = shade(colorAt(u, v, front), n, opt.ao ? opt.ao(u, v) : 1);
+    dot(P, c, opt.delay(u, v));
+    if (i % every === 0) samples.push(P);
+  }
+}
+
+// ---------- the dahlia petal: a curved, cupped, pointed strip ----------
+function petalShape(P) {
+  const N = 36, R = new Float32Array(N + 1), Z = new Float32Array(N + 1), PH = new Float32Array(N + 1);
+  let r = P.r0, z = P.z0;
+  for (let i = 0; i <= N; i++) {                 // walk the midrib, bending away from the axis
+    const u = i / N, ph = P.th0 + P.bend * u * u;
+    R[i] = r; Z[i] = z; PH[i] = ph;
+    r += Math.sin(ph) * P.len / N; z += Math.cos(ph) * P.len / N;
+  }
+  const ca = Math.cos(P.az), sa = Math.sin(P.az);
+  return (u, v) => {
+    u = clamp(u);
+    const f = u * N, i = Math.min(N - 1, f | 0), t = f - i;
+    const r = lerp(R[i], R[i + 1], t), z = lerp(Z[i], Z[i + 1], t), ph = lerp(PH[i], PH[i + 1], t);
+    const w = P.hw * (0.16 + 0.84 * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.05)), 0.7)); // narrow base, pointed tip
+    const a = v * w;
+    const o = P.cup * w * v * v                  // cupped across the width
+            - 0.08 * w * Math.exp(-v * v / 0.03) // soft crease down the middle
+            + P.ruff * w * Math.sin(u * 9 + P.rph) * v * v * u;
+    const ct = Math.cos(P.tw * u), st = Math.sin(P.tw * u);
+    const a2 = a * ct - o * st, o2 = a * st + o * ct;
+    const rr = r - Math.cos(ph) * o2, zz = z + Math.sin(ph) * o2;
+    return [ca * rr - sa * a2, sa * rr + ca * a2, zz];
+  };
+}
+
+// one colour palette per dahlia: base → body → glow → tips, a pale rim, and the petal backs
+const COLORS = {
+  magenta:  { deep: [0.3, 0.0, 0.09], main: [0.84, 0.04, 0.3], bright: [1.0, 0.22, 0.5], tip: [1.0, 0.88, 0.93], rim: [1.0, 0.62, 0.78],
+              backA: [0.62, 0.2, 0.38], backB: [0.95, 0.78, 0.86] },
+  sunset:   { deep: [0.75, 0.14, 0.0], main: [1.0, 0.44, 0.0], bright: [1.0, 0.64, 0.06], tip: [1.0, 0.94, 0.42], rim: [1.0, 0.82, 0.4],
+              backA: [0.85, 0.4, 0.1], backB: [1.0, 0.82, 0.45], tipFrom: 0.7 },
+  lavender: { deep: [0.18, 0.03, 0.32], main: [0.5, 0.22, 0.82], bright: [0.7, 0.5, 1.0], tip: [0.95, 0.9, 1.0], rim: [0.84, 0.74, 1.0],
+              backA: [0.4, 0.28, 0.6], backB: [0.85, 0.8, 0.98] },
+  peach:    { deep: [0.68, 0.18, 0.12], main: [1.0, 0.5, 0.38], bright: [1.0, 0.66, 0.5], tip: [1.0, 0.95, 0.86], rim: [1.0, 0.86, 0.76],
+              backA: [0.78, 0.5, 0.42], backB: [1.0, 0.9, 0.82] },
+  lemon:    { deep: [0.5, 0.34, 0.0], main: [1.0, 0.78, 0.05], bright: [1.0, 0.9, 0.3], tip: [1.0, 0.99, 0.82], rim: [1.0, 0.96, 0.66],
+              backA: [0.7, 0.58, 0.16], backB: [0.98, 0.94, 0.6] },
+  fire:     { deep: [0.36, 0.0, 0.04], main: [0.94, 0.02, 0.08], bright: [1.0, 0.14, 0.1], tip: [1.0, 0.86, 0.2], rim: [1.0, 0.42, 0.2],
+              backA: [0.6, 0.1, 0.08], backB: [0.95, 0.55, 0.3], tipFrom: 0.74 },
+  coral:    { deep: [0.45, 0.02, 0.1], main: [1.0, 0.3, 0.38], bright: [1.0, 0.5, 0.52], tip: [1.0, 0.86, 0.84], rim: [1.0, 0.72, 0.72],
+              backA: [0.75, 0.32, 0.36], backB: [1.0, 0.82, 0.82] },
+};
+const PAL = {
+  leafD: [0.03, 0.13, 0.04], leafL: [0.13, 0.34, 0.1], leafBack: [0.2, 0.32, 0.15],
+  stem: [0.2, 0.37, 0.12], stemP: [0.36, 0.14, 0.2], bract: [0.24, 0.42, 0.14],
+};
+
+function addDahlia(center, axis, L, o = {}) {
+  const open = o.open ?? 1, n = o.petals ?? 110, d0 = o.delay ?? 0.4, C = o.pal || COLORS.magenta;
+  const B = basis(center, axis), spin = rnd(0, TAU);
+  const pets = [];
+  let area = 0;
+  for (let i = 0; i < n; i++) {
+    const s = (i + 0.5) / n;                      // 0 = heart of the flower, 1 = outer rim
+    const len = L * (0.14 + 0.86 * Math.pow(s, 0.6)) * rnd(0.94, 1.04);
+    const P = {
+      s, len, az: spin + i * GOLDEN + rnd(-0.04, 0.04),
+      hw: len * lerp(0.4, 0.27, s) * rnd(0.92, 1.08),
+      th0: open * lerp(0.1, 1.42, Math.pow(s, 0.9)),
+      bend: open * lerp(0.15, 0.6, Math.pow(s, 1.5)),
+      r0: L * 0.1 * Math.sqrt(s), z0: L * (0.05 - 0.18 * s),
+      cup: lerp(0.9, 0.35, s), tw: rnd(-0.3, 0.3), ruff: rnd(0.04, 0.14), rph: rnd(0, TAU),
+    };
+    area += P.len * P.hw; pets.push(P);
+  }
+  const total = L * L * 125000 * (o.density ?? 1);
+  // tiny hidden disc in the middle
+  for (let i = 0; i < 900; i++) {
+    const a = rnd(0, TAU), r = L * 0.07 * Math.sqrt(rand());
+    dot(B.pt([r * Math.cos(a), r * Math.sin(a), L * 0.05]), shade([0.5, 0.4, 0.08], B.Z, 0.6), d0);
+  }
+  for (const P of pets) {
+    const local = petalShape(P), pos = (u, v) => B.pt(local(u, v));
+    const count = Math.max(30, Math.round(total * P.len * P.hw / area));
+    const tipAmt = lerp(0.2, 0.85, P.s);
+    sampleSurface(pos, count, (u, v, front) => {
+      const av = Math.abs(v);
+      if (!front) return mixC(C.backA, C.backB, smooth(0.1, 1, u) * 0.8);
+      let c = mixC(C.deep, C.main, clamp(smooth(0, 0.3, u) + (1 - P.s) * 0.55));
+      c = mixC(c, C.bright, smooth(0.35, 0.75, u) * 0.55 * (1 - av * 0.5));
+      c = mixC(c, C.tip, smooth(C.tipFrom ?? 0.8, 1.02, u + 0.08 * av) * tipAmt);
+      c = mixC(c, C.rim, smooth(0.82, 1, av) * 0.55);              // pale rim outlines each petal
+      const vein = 0.5 + 0.5 * Math.cos(v * TAU * 3);
+      return mul(c, 1 - 0.1 * vein * smooth(0.1, 0.5, u));
+    }, {
+      uExp: 0.9,
+      ao: u => lerp(0.8, 1, smooth(0, 0.5, P.s)) * lerp(lerp(0.7, 0.38, P.s), 1, smooth(0, 0.45, u)),
+      delay: u => d0 + P.s * 1.4 + u * 0.25 + rand() * 0.15,
+    });
+    // glowing fuzz along the petal edges
+    const nf = Math.max(2, count / 140 | 0);
+    for (let i = 0; i < nf; i++) {
+      const u = 0.15 + 0.85 * rand(), v = rand() < 0.5 ? -1 : 1;
+      const p = pos(u, v), out = norm(add(sub(pos(Math.min(1, u + 0.02), v * 1.2), p), mul(randDir(), 0.012)));
+      fuzz(FUZZ, p, mul(out, P.len * rnd(0.02, 0.05)), C.rim, mixC(C.tip, [1, 1, 1], 0.6), d0 + P.s * 1.4 + u * 0.25);
+    }
+  }
+  // green bracts curling back under the head
+  for (let k = 0; k < 8; k++) {
+    const local = petalShape({ az: spin + k * TAU / 8, len: L * 0.3, hw: L * 0.09, th0: 1.9 + open * 0.4, bend: 0.5,
+      r0: L * 0.08, z0: -L * 0.12, cup: 0.25, tw: rnd(-0.2, 0.2), ruff: 0.05, rph: 0 });
+    sampleSurface((u, v) => B.pt(local(u, v)), 500, (u, v, front) =>
+      front ? mixC(PAL.bract, PAL.leafL, u * 0.6) : PAL.leafBack, { delay: () => d0 * 0.6 + rand() * 0.2 });
+  }
+  return B;
+}
+
+// ---------- bud: a green ball with coloured petal tips peeking out ----------
+function addBud(center, axis, R, d0, C = COLORS.magenta) {
+  const B = basis(center, axis);
+  for (let i = 0; i < 7000; i++) {
+    const s = rand(), th = rnd(0, TAU);
+    const prof = Math.pow(Math.sin(Math.PI * (0.08 + 0.92 * s)), 0.65);
+    const rad = R * prof * (1 + 0.06 * Math.cos(8 * th + s * 3));
+    const p = B.pt([rad * Math.cos(th), rad * Math.sin(th), (s - 0.35) * R * 1.9]);
+    const nLoc = norm([Math.cos(th) * prof, Math.sin(th) * prof, (0.5 - s) * 1.2]);
+    let n = norm(sub(B.pt(nLoc), B.pt([0, 0, 0]))); if (n[2] < 0) n = mul(n, -1);
+    const lobe = Math.cos(8 * th + 0.5);
+    let c;
+    if (s < 0.6 + 0.14 * lobe) c = mixC(PAL.bract, PAL.leafL, 0.3 + 0.4 * Math.max(0, lobe));
+    else c = mixC(C.main, C.tip, smooth(0.85, 1, s) * 0.6);
+    dot(p, shade(c, n), d0 + s * 0.5);
+    if (i % 13 === 0) samples.push(p);
+  }
+  for (let k = 0; k < 7; k++) {                   // little reflexed bract spikes
+    const a = k * TAU / 7 + rnd(-0.2, 0.2);
+    const p = B.pt([R * 0.6 * Math.cos(a), R * 0.6 * Math.sin(a), -R * 0.45]);
+    const v = sub(B.pt([Math.cos(a) * 0.7, Math.sin(a) * 0.7, -0.5]), B.pt([0, 0, 0]));
+    fuzz(FUZZ, p, mul(norm(v), R * 0.7), PAL.bract, PAL.leafL, d0);
+  }
+}
+
+// ---------- stems and leaves ----------
+const bez = (a, c, b, t) => { const m = 1 - t; return [0, 1, 2].map(q => m * m * a[q] + 2 * m * t * c[q] + t * t * b[q]); };
+const bezT = (a, c, b, t) => norm([0, 1, 2].map(q => 2 * (1 - t) * (c[q] - a[q]) + 2 * t * (b[q] - c[q])));
+
+function addStem(a, c, b, rad, count) {          // a = flower end, b = root
+  for (let i = 0; i < count; i++) {
+    const t = rand(), p = bez(a, c, b, t), tan = bezT(a, c, b, t);
+    const n = norm(cross(tan, randDir()));
+    const q = add(p, mul(n, rad * (0.8 + 0.45 * t)));
+    const col = mixC(PAL.stem, PAL.stemP, 0.35 * rand() * rand());
+    dot(q, shade(col, n[2] < 0 ? mul(n, -1) : n), (1 - t) * 0.9);
+    if (i % 40 === 0) samples.push(q);
+  }
+}
+
+function addLeaflet(p, d, len, wid, d0) {
+  d = norm(d);
+  let sv = cross(d, [0, 0, 1]); sv = Math.hypot(...sv) < 1e-3 ? [1, 0, 0] : norm(sv);
+  const nv = cross(sv, d), droop = rnd(0.05, 0.22), fold = rnd(0.15, 0.4), tw = rnd(-0.4, 0.4);
+  const pos = (u, v) => {
+    const tooth = 0.9 + 0.1 * ((u * 10) % 1);     // serrated edge
+    const w = wid * Math.pow(Math.sin(Math.PI * Math.pow(clamp(u), 0.6)), 0.85) * tooth;
+    const o = fold * w * v * v - droop * u * u * len + tw * v * w * u;
+    return [0, 1, 2].map(q => p[q] + d[q] * u * len + sv[q] * v * w + nv[q] * o);
+  };
+  sampleSurface(pos, Math.round(1700 * len * wid / 0.03), (u, v, front) => {
+    if (!front) return PAL.leafBack;
+    const av = Math.abs(v);
+    let c = mixC(PAL.leafD, PAL.leafL, 0.2 + 0.5 * rand() * u);
+    if (av < 0.06) c = mixC(c, [0.4, 0.55, 0.25], 0.5);                // midrib
+    if (((u * 7 - av * 0.9) % 1 + 1) % 1 < 0.07) c = mixC(c, [0.42, 0.6, 0.28], 0.35); // side veins
+    return c;
+  }, { delay: u => d0 + u * 0.35 });
+}
+
+function addLeaf(base, dir, size, d0) {          // pinnate dahlia leaf: 2 pairs + 1 tip leaflet
+  dir = norm(dir);
+  let side = cross(dir, [0, 0, 1]); side = Math.hypot(...side) < 1e-3 ? [1, 0, 0] : norm(side);
+  for (let i = 0; i < 350; i++) dot(add(base, mul(dir, rand() * size * 0.9)), shade(PAL.stem, [0, 0, 1]), d0);
+  for (const [t, ls] of [[0.32, 0.4], [0.62, 0.44]]) for (const sg of [-1, 1]) {
+    const dd = norm(add(add(mul(dir, 0.6), mul(side, sg * 0.85)), [0, 0, rnd(0, 0.3)]));
+    addLeaflet(add(base, mul(dir, t * size)), dd, size * ls, size * 0.17, d0 + t * 0.3);
+  }
+  addLeaflet(add(base, mul(dir, size * 0.88)), dir, size * 0.55, size * 0.2, d0 + 0.3);
+}
+
+// ---------- the scene ----------
+function buildScene() {
+  const root = [0.05, -3.4, -0.45];
+  const K = COLORS;
+  const flowers = [   // a bouquet: every dahlia its own colour
+    { c: [-0.38, 0.98, 0.38], a: [-0.12, 0.12, 1], L: 0.82, delay: 0.5, pal: K.magenta },
+    { c: [0.86, 0.38, 0.22], a: [0.38, 0.02, 1], L: 0.66, delay: 0.8, pal: K.sunset, petals: 100 },
+    { c: [-1.08, -0.38, 0.18], a: [-0.4, 0.02, 1], L: 0.6, delay: 1.0, pal: K.lavender, petals: 100 },
+    { c: [0.98, -0.98, 0.05], a: [0.75, -0.15, 0.65], L: 0.55, delay: 1.2, pal: K.peach, petals: 90 },
+    { c: [0.02, -0.62, 0.42], a: [0.02, -0.05, 1], L: 0.46, delay: 1.3, pal: K.fire, petals: 85 },
+    { c: [0.62, 1.55, -0.05], a: [0.3, 0.55, 0.8], L: 0.42, delay: 1.5, pal: K.lemon, petals: 80 },
+    { c: [-1.15, -1.55, 0.0], a: [-0.5, 0.3, 0.8], L: 0.4, delay: 1.6, pal: K.coral, petals: 70, open: 0.45 },
+  ];
+  const buds = [
+    { c: [-1.3, 1.55, -0.2], a: [-0.35, 1, 0.25], R: 0.17, pal: K.lavender },
+    { c: [1.42, 1.0, -0.25], a: [0.5, 1, 0.2], R: 0.16, pal: K.sunset },
+    { c: [1.35, -0.25, -0.3], a: [0.8, 0.5, 0.2], R: 0.14, pal: K.coral },
+  ];
+
+  for (const f of flowers) {
+    const ax = norm(f.a), back = sub(f.c, mul(ax, f.L * 0.2));
+    addStem(back, add(sub(back, mul(ax, 0.6)), [0, -0.6, 0]), root, 0.032, 4600);
+  }
+  for (const b of buds) {
+    const ax = norm(b.a), back = sub(b.c, mul(ax, b.R * 0.6));
+    addStem(back, add(sub(back, mul(ax, 0.5)), [0, -0.5, 0]), root, 0.022, 3200);
+  }
+
+  addLeaf([0.25, -1.45, -0.35], [0.9, 0.2, 0.1], 0.75, 0.5);
+  addLeaf([-0.2, -1.95, -0.3], [-0.9, 0.15, 0.2], 0.8, 0.4);
+  addLeaf([0.1, -2.45, -0.35], [0.85, -0.2, 0.25], 0.75, 0.3);
+  addLeaf([-0.3, 0.05, -0.5], [-0.8, 0.5, 0.1], 0.6, 0.7);
+  addLeaf([0.35, 0.95, -0.5], [0.7, 0.6, 0.05], 0.5, 0.8);
+
+  for (const b of buds) addBud(b.c, b.a, b.R, 1.0, b.pal);
+  for (const f of flowers) addDahlia(f.c, f.a, f.L, f);
+
+  // faint point-lines woven behind the plant
+  const bins = new Map(), bh = 0.025;
+  samples.forEach((p, i) => { const k = Math.floor(p[1] / bh); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(i); });
+  let made = 0, guard = 0;
+  while (made < 5500 && guard++ < 250000) {
+    const a = samples[rand() * samples.length | 0];
+    const row = bins.get(Math.floor(a[1] / bh) + (rand() * 5 | 0) - 2); if (!row) continue;
+    const b = samples[row[rand() * row.length | 0]], dx = Math.abs(a[0] - b[0]);
+    if (dx < 0.2 || dx > 1.2) continue;
+    const z = Math.min(a[2], b[2]) - rnd(0.25, 0.6), g = rnd(0.28, 0.85);
+    const col = [g, g * 0.86, g * 0.9], d = 2.6 + rand() * 1.4;
+    WEB.push(a[0], a[1], z, ...col, 0, 0, 0, rand(), 0, d, b[0], b[1], z, ...col, 0, 0, 0, rand(), 0, d);
+    made++;
+  }
+}
+buildScene();
+
+// ---------- WebGL ----------
+const VS = `
+attribute vec3 aPos, aCol, aVec, aMeta;
+uniform mat3 uR; uniform vec2 uPan; uniform float uT, uIntro, uScale, uAsp, uPs, uAlpha, uHair, uBias;
+varying vec4 vC;
+vec3 wave(vec3 p, float t){
+  return vec3(sin(p.y*1.7 + t*0.5) + 0.5*sin(p.z*2.9 + p.x*1.1 + t*0.33),
+              sin(p.x*2.1 + t*0.41 + 1.3) + 0.5*sin(p.z*2.3 - t*0.37 + p.y),
+              sin(p.x*2.6 + p.y*1.3 + t*0.39) + 0.5*sin(p.y*2.2 - t*0.47));
+}
+vec3 scatter(float s){
+  return normalize(vec3(fract(sin(s*127.1)*43758.5) - 0.5, fract(sin(s*311.7)*24634.6) - 0.5,
+                        fract(sin(s*74.7)*35791.3) - 0.5) + 1e-4);
+}
+void main(){
+  float s = aMeta.x, tip = aMeta.y, d = aMeta.z;
+  float pr = clamp((uIntro - d) / 1.8, 0.0, 1.0);
+  float e = 1.0 - pow(1.0 - pr, 3.0);
+  vec3 p = aPos;
+  p += 0.04 * wave(p, uT) + 0.01 * wave(p*3.3 + 2.0, uT*1.7);                     // breathing
+  p += 0.003 * vec3(sin(uT*2.1 + s*83.0), cos(uT*2.7 + s*67.0), sin(uT*1.9 + s*41.0)); // shimmer
+  vec3 hv = aVec * uHair * (0.75 + 0.4*sin(uT*1.3 + s*37.0));
+  hv += length(aVec) * 0.35 * vec3(sin(uT*2.0 + s*59.0), cos(uT*1.6 + s*43.0), sin(uT*1.2 + s*31.0));
+  p += tip * hv;
+  vec3 from = p*0.25 + scatter(s + d*7.0) * (2.4 + 3.0*fract(s*13.7));           // intro: fly in
+  p = mix(from, p, e);
+  vec3 q = uR * p;
+  float w = 6.0 - q.z;
+  gl_Position = vec4(q.x*uScale/uAsp + uPan.x*w, (q.y - 0.05)*uScale + uPan.y*w, (-q.z*0.15 - uBias)*w, w);
+  if (pr <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  gl_PointSize = uPs * 6.0 / w;
+  vC = vec4(aCol * (0.35 + 0.65*e), uAlpha * (1.0 - 0.5*tip) * smoothstep(0.0, 0.25, pr));
+}`;
+const FS = `precision mediump float; varying vec4 vC; void main(){ gl_FragColor = vC; }`;
+
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+const A = {}, U = {};
+for (const n of ['aPos', 'aCol', 'aVec', 'aMeta']) A[n] = gl.getAttribLocation(prog, n);
+for (const n of ['uR', 'uPan', 'uT', 'uIntro', 'uScale', 'uAsp', 'uPs', 'uAlpha', 'uHair', 'uBias']) U[n] = gl.getUniformLocation(prog, n);
+
+function upload(arr) {
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+  return { b, n: arr.length / 12 };
+}
+const BUF = { dots: upload(DOTS), fuzz: upload(FUZZ), web: upload(WEB) };
+function bind(o) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, o.b);
+  [['aPos', 0], ['aCol', 12], ['aVec', 24], ['aMeta', 36]].forEach(([n, off]) => {
+    gl.enableVertexAttribArray(A[n]); gl.vertexAttribPointer(A[n], 3, gl.FLOAT, false, 48, off);
+  });
+}
+console.log(`Dahlia: ${BUF.dots.n.toLocaleString()} points, ${(BUF.fuzz.n / 2 + BUF.web.n / 2).toLocaleString()} lines`);
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  gl.viewport(0, 0, cv.width, cv.height);
+}
+addEventListener('resize', resize); resize();
+
+// ---------- controls: drag to rotate, wheel / pinch to zoom toward the pointer ----------
+const view = { yaw: 0, pitch: 0, zoom: 1, pan: [0, 0] };   // targets
+const cur = { yaw: 0, pitch: 0, zoom: 1, pan: [0, 0] };    // smoothed values actually drawn
+const ptrs = new Map();
+let lastTouch = 0, pinch = null, spin = 0;
+const hint = document.getElementById('hint');
+const toNdc = (x, y) => [x / innerWidth * 2 - 1, 1 - y / innerHeight * 2];
+function zoomAt(ndc, factor) {
+  const z0 = view.zoom, z1 = clamp(z0 * factor, 0.6, 6);
+  view.pan = [ndc[0] - (ndc[0] - view.pan[0]) * z1 / z0, ndc[1] - (ndc[1] - view.pan[1]) * z1 / z0];
+  view.zoom = z1;
+  if (z1 <= 1) view.pan = mul(view.pan, z1);                // drift back to centre when zoomed out
+  touched();
+}
+function resetView() { Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, pan: [0, 0] }); spin = 0; }
+function touched() { lastTouch = performance.now(); hint.style.opacity = 0; }
+
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); cv.classList.add('drag'); touched();
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+  }
+});
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId), now = [e.clientX, e.clientY];
+  ptrs.set(e.pointerId, now);
+  if (ptrs.size === 1) {                                     // one finger / mouse: rotate
+    const dx = now[0] - prev[0], dy = now[1] - prev[1];
+    view.yaw += dx * 0.008; view.pitch = clamp(view.pitch + dy * 0.006, -1.2, 1.2);
+    spin = dx * 0.008;
+  } else if (ptrs.size === 2 && pinch) {                     // two fingers: pinch zoom + pan
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    zoomAt(toNdc(...mid), d / pinch.d);
+    view.pan[0] += (mid[0] - pinch.mid[0]) / innerWidth * 2;
+    view.pan[1] -= (mid[1] - pinch.mid[1]) / innerHeight * 2;
+    pinch = { d, mid };
+  }
+  touched();
+});
+const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) cv.classList.remove('drag'); };
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(toNdc(e.clientX, e.clientY), Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+cv.addEventListener('dblclick', resetView);
+
+const still = new URLSearchParams(location.search).has('still');
+if (still) hint.style.display = 'none';
+setTimeout(() => { hint.style.opacity = 0; }, 7000);
+let paused = false, t = 0, intro = still ? 99 : 0, last = performance.now();
+addEventListener('keydown', e => {
+  if (e.key === ' ') { paused = !paused; e.preventDefault(); }
+  if (e.key === 'r' || e.key === 'R') intro = 0;
+  if (e.key === '0' || e.key === 'Escape') resetView();
+});
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!paused) { t += dt; intro += dt; }
+  if (!ptrs.size) { view.yaw += spin; spin *= 0.94; }       // a flick keeps spinning, then slows
+  const k = 1 - Math.pow(0.001, dt);                         // smooth follow
+  cur.yaw += (view.yaw - cur.yaw) * k; cur.pitch += (view.pitch - cur.pitch) * k;
+  cur.zoom += (view.zoom - cur.zoom) * k;
+  cur.pan[0] += (view.pan[0] - cur.pan[0]) * k; cur.pan[1] += (view.pan[1] - cur.pan[1]) * k;
+  const idle = smooth(3000, 6000, now - lastTouch);          // gentle sway when nobody is touching it
+  draw(cur.yaw + Math.sin(t * 0.21) * 0.12 * idle, cur.pitch + Math.sin(t * 0.15 + 1) * 0.05 * idle, cur.zoom, cur.pan);
+  requestAnimationFrame(loop);
+}
+
+function draw(ay, ax, zoom, pan) {
+  const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
+  const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+  const asp = cv.width / cv.height;
+
+  gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  gl.uniformMatrix3fv(U.uR, false, R);
+  gl.uniform1f(U.uT, t); gl.uniform1f(U.uIntro, intro); gl.uniform1f(U.uAsp, asp);
+  gl.uniform1f(U.uScale, Math.min(6 / 2.35, 6 * asp / 1.8) * zoom);
+  gl.uniform2f(U.uPan, pan[0], pan[1]);
+  gl.uniform1f(U.uPs, Math.max(1.6, Math.min(cv.height, cv.width * 1.2) / 900 * 2.4) * Math.pow(zoom, 0.75));
+  gl.uniform1f(U.uHair, 1.0 + 0.4 * Math.sin(t * 0.55));
+
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.uniform1f(U.uAlpha, 1); gl.uniform1f(U.uBias, 0);
+  bind(BUF.dots); gl.drawArrays(gl.POINTS, 0, BUF.dots.n);
+
+  gl.depthMask(false);
+  const front = Math.pow(Math.max(0, Math.cos(ay) * Math.cos(ax)), 4);  // the woven lines are a flat backdrop: fade them out when turned
+  gl.uniform1f(U.uAlpha, 0.18 * front); bind(BUF.web); gl.drawArrays(gl.LINES, 0, BUF.web.n);
+  gl.uniform1f(U.uAlpha, 0.6); gl.uniform1f(U.uBias, 0.004);
+  bind(BUF.fuzz); gl.drawArrays(gl.LINES, 0, BUF.fuzz.n);
+}
+
+// ---------- reel mode (?render): a fixed 36 s timeline, stepped frame by frame by render.mjs ----------
+// After the bloom intro a virtual camera flies a smooth path: crane up, dive into flowers,
+// glide between them, swing low around the back, then a macro push into the magenta dahlia.
+const RENDER = new URLSearchParams(location.search).has('render');
+window.DURATION = 36;
+const fade = (s, a, b, f = 0.6) => smooth(a, a + f, s) * (1 - smooth(b - f, b, s));
+const F = {                                                  // flower centres (from buildScene)
+  magenta: [-0.38, 0.98, 0.38], sunset: [0.86, 0.38, 0.22], lavender: [-1.08, -0.38, 0.18],
+  peach: [0.98, -0.98, 0.05], fire: [0.02, -0.62, 0.42], lemon: [0.62, 1.55, -0.05], coral: [-1.15, -1.55, 0],
+};
+// camera keys: time, yaw, pitch, zoom, focus point, focus weight (0 = whole bouquet, 1 = point centred)
+const KEYS = [                                               // a flower faces the camera when yaw = -atan(axis.x / axis.z)
+  [0.0, 0.30, 0.02, 0.80, F.sunset, 0],
+  [6.0, 0.08, 0.06, 0.98, F.sunset, 0],                     // bloom finished, slow push in
+  [9.0, -0.18, 0.38, 1.12, F.sunset, 0.25],                 // crane up, look down into the heads
+  [12.0, -0.38, 0.14, 2.50, F.sunset, 1],                   // dive into the orange dahlia
+  [15.0, -0.42, 0.44, 2.40, F.lemon, 1],                    // glide up to the lemon one, from above
+  [18.0, -0.92, -0.02, 2.10, F.peach, 0.9],                 // drift down to the side-facing peach
+  [21.5, -2.50, -0.30, 1.15, F.fire, 0],                    // pull back, low angle round the back
+  [24.5, -4.20, -0.12, 1.20, F.coral, 0.2],
+  [27.0, -5.85, 0.05, 2.30, F.lavender, 0.9],               // come round into the lavender dahlia
+  [29.5, -6.15, 0.12, 2.60, F.magenta, 1],                  // across to the magenta hero
+  [31.8, -6.22, 0.16, 3.40, F.magenta, 1],                  // macro: the golden spiral up close
+  [34.0, -6.40, 0.06, 0.92, F.magenta, 0],                  // pull out to the whole bouquet
+  [36.0, -6.50, 0.04, 0.88, F.magenta, 0],
+];
+function camAt(s) {                                          // Catmull-Rom (time-aware) through the keys
+  const k = KEYS, n = k.length;
+  let i = 0; while (i < n - 2 && s > k[i + 1][0]) i++;
+  const t0 = k[i][0], t1 = k[i + 1][0], h = t1 - t0, u = clamp((s - t0) / h);
+  const u2 = u * u, u3 = u2 * u;
+  const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+  const val = (j, get) => get(k[Math.max(0, Math.min(n - 1, j))]);
+  const tan = (j, get) => (j <= 0 || j >= n - 1) ? 0
+    : (val(j + 1, get) - val(j - 1, get)) / (k[j + 1][0] - k[j - 1][0]) * h;
+  const ch = get => h00 * val(i, get) + h10 * tan(i, get) + h01 * val(i + 1, get) + h11 * tan(i + 1, get);
+  return {
+    ay: ch(c => c[1]), ax: ch(c => c[2]), zoom: Math.exp(ch(c => Math.log(c[3]))),
+    P: [0, 1, 2].map(a => ch(c => c[4][a])), f: clamp(ch(c => c[5])),
+  };
+}
+function ndcOf(P, ay, ax, zoom) {
+  const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax), [x, y, z] = P;
+  const qx = cy * x + sy * z, qy = sx * sy * x + cx * y - sx * cy * z, qz = -cx * sy * x + sx * y + cx * cy * z;
+  const asp = cv.width / cv.height, sc = Math.min(6 / 2.35, 6 * asp / 1.8) * zoom, w = 6 - qz;
+  return [qx * sc / asp / w, (qy - 0.05) * sc / w];
+}
+window.renderAt = sec => {
+  t = sec; intro = sec - 0.4;
+  const c = camAt(sec);
+  const hand = smooth(5, 8, sec);                            // a tiny hand-held drift once the camera is flying
+  const ay = c.ay + Math.sin(sec * 0.73) * 0.012 * hand, ax = c.ax + Math.sin(sec * 0.61 + 1) * 0.01 * hand;
+  const h = ndcOf(c.P, ay, ax, c.zoom);
+  draw(ay, ax, c.zoom, [-h[0] * c.f, -h[1] * c.f]);
+  const op = (id, v) => { document.getElementById(id).style.opacity = v; };
+  op('capTop', fade(sec, 0.6, 6.4, 0.8));
+  op('capGold', fade(sec, 10.5, 16.5, 0.7));
+  op('capMid', fade(sec, 19.8, 25.2, 0.7));
+  op('capZoom', fade(sec, 28.8, 32.6, 0.6));
+  op('capEnd', smooth(33.4, 34.4, sec));
+};
+if (RENDER) {
+  hint.style.display = 'none';
+  document.getElementById('reel').hidden = false;
+  cv.style.cursor = 'default';
+  window.__ready = true;
+} else requestAnimationFrame(loop);
+</script>
+<script>
+if (new URLSearchParams(location.search).has('embed')) {
+  const s = document.createElement('style');
+  s.textContent = '#hint,#reel{display:none!important}';
+  document.head.appendChild(s);
+}
+</script>
+</body>
+</html>

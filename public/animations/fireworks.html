@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fireworks in Code</title>
+<meta name="description" content="One firework shell, eighteen seconds: it rises, flashes, blooms into a chrysanthemum and melts into a golden willow over a city bridge, while the code types itself underneath. Pure HTML and JavaScript.">
+<meta property="og:title" content="Fireworks in Code">
+<meta property="og:description" content="One shell. Eighteen seconds. Every spark is code.">
+<meta property="og:image" content="https://rohitn22595.github.io/fireworks-in-code/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none;
+         font-family: ui-monospace, "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, Menlo, monospace; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  #scene { position: relative; flex: 0 0 60%; min-height: 0; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #code { flex: 1 1 auto; min-height: 0; display: flex; padding: 0 3.5vmin max(3.5vmin, env(safe-area-inset-bottom)); }
+  #app.nocode #code { display: none; }
+  #app.nocode #scene { flex: 1 1 auto; }
+  @media (min-aspect-ratio: 1/1) {
+    #app { flex-direction: row; }
+    #scene { flex: 1 1 auto; }
+    #code { flex: 0 0 min(44%, 640px); padding: 3.5vmin 3.5vmin 3.5vmin 0; align-items: center; }
+    .win { height: min(70vh, 620px); flex: 1; }
+  }
+
+  .win { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+         background: #17191f; border: 1px solid #2a2e37; border-radius: 12px;
+         box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); }
+  .bar { flex: 0 0 auto; display: flex; align-items: center; gap: 0.5em; padding: 0.6em 0.9em;
+         background: #1f2229; border-bottom: 1px solid #2a2e37; font-size: var(--fs, 13px); color: #c9ced8; }
+  .dots { display: flex; gap: 0.45em; flex: 1; }
+  .dots i { width: 0.85em; height: 0.85em; border-radius: 50%; display: block; }
+  .dots i:nth-child(1) { background: #ff5f57; } .dots i:nth-child(2) { background: #febc2e; } .dots i:nth-child(3) { background: #28c840; }
+  .title { display: flex; align-items: center; gap: 0.4em; font-weight: 600; }
+  .title svg { width: 1em; height: 1em; }
+  .tools { flex: 1; display: flex; justify-content: flex-end; gap: 0.8em; color: #8a90a0; }
+  .tools svg { width: 1em; height: 1em; }
+  .body { position: relative; flex: 1; overflow: hidden; font-size: var(--fs, 13px); line-height: 1.6; }
+  .scroll { position: absolute; left: 0; right: 0; top: 0; padding: 0.4em 0; will-change: transform; }
+  .ln { display: flex; white-space: pre; color: #e4e7ee; }
+  .ln b { flex: 0 0 3.2em; padding-right: 1.1em; text-align: right; font-weight: 400; color: #4b5162; }
+  .ln.cur b { color: #9aa1b2; }
+  .kw { color: #ff79c6; } .fn { color: #8aa2ff; } .num { color: #ffa96b; } .str { color: #c3e88d; }
+  .ty { color: #ffcb6b; } .cn { color: #f2f4f8; } .com { color: #5f6779; font-style: italic; } .pu { color: #9ba3b4; }
+  .caret { display: inline-block; width: 0.09em; min-width: 1.5px; height: 1.15em; margin-bottom: -0.2em; background: #f2f4f8; }
+  .caret.off { visibility: hidden; }
+
+  #fs { position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left));
+        width: 38px; height: 38px; padding: 0; border: 1px solid rgba(255, 196, 90, 0.35); border-radius: 8px;
+        background: rgba(4, 6, 12, 0.55); color: rgb(255, 196, 90); cursor: pointer;
+        display: grid; place-items: center; transition: opacity 0.4s; z-index: 2; }
+  #fs[hidden] { display: none; }
+  #fs:hover { border-color: rgb(255, 196, 90); }
+  #fs.idle { opacity: 0; }
+  @media (hover: none) { #fs.idle { opacity: 0.35; } }
+  #fs svg { width: 18px; height: 18px; }
+  #fs .exit { display: none; }
+  #fs.on .enter { display: none; }
+  #fs.on .exit { display: block; }
+</style>
+</head>
+<body>
+<div id="app" class="nocode">
+  <div id="scene"><canvas id="c" aria-label="A firework shell rising, bursting into a chrysanthemum and falling as a golden willow over a city bridge at night"></canvas></div>
+  <div id="code">
+    <div class="win">
+      <div class="bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#8aa2ff" stroke-width="2" stroke-linejoin="round"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/></svg>
+          fireworks.js
+        </div>
+        <div class="tools">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+        </div>
+      </div>
+      <div class="body"><div class="scroll" id="scroll"></div></div>
+    </div>
+  </div>
+</div>
+<button id="fs" hidden title="Fullscreen (F)" aria-label="Toggle fullscreen">
+  <svg class="enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  <svg class="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+</button>
+<script>
+"use strict";
+// Hanabi: one firework shell in 18 seconds, drawn on a 2D canvas.
+// URL options: ?seed=7 builds a different shell, ?still=9 freezes the show at 9 s,
+// ?code=1 shows the code editor (or press C).
+
+const TAU = Math.PI * 2;
+const LENGTH = 18, BREAK = 3.5;
+const DRAG = 0.29, GRAV = 0.032;          // in shell radii per second squared
+const TAIL = "|!:.+'";
+const SPARKS = 12;                        // sparks in each star's own little burst
+
+const params = new URLSearchParams(location.search);
+const STILL = params.has("still") ? parseFloat(params.get("still")) : null;
+const SEED = parseInt(params.get("seed") || "2026", 10) || 2026;
+
+// ---------------------------------------------------------------- helpers
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(n) {
+  n = (n ^ 61) ^ (n >>> 16); n = Math.imul(n, 9); n ^= n >>> 4;
+  n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15;
+  return (n >>> 0) / 4294967296;
+}
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+
+// The shell's motion, shared by every star: a drag-limited burst, then gravity with air drag.
+const spread = a => a <= 0 ? 0 : (1 - Math.exp(-2.1 * a)) * (1 + 0.035 * a);
+const gravity = a => a <= 0 ? 0 : GRAV * (a / DRAG - (1 - Math.exp(-DRAG * a)) / (DRAG * DRAG));
+
+// ---------------------------------------------------------------- the show (in shell-radius units)
+function buildShow(seed) {
+  const rnd = mulberry32(seed);
+  const stars = [];
+  for (let i = 0; i < 1000; i++) {
+    const z = rnd() * 2 - 1, ph = rnd() * TAU, s = Math.sqrt(1 - z * z), sp = 0.9 + 0.1 * rnd();
+    // every star later pops into its own small chrysanthemum of SPARKS sparks
+    const dirs = new Float32Array(SPARKS * 2);
+    for (let k = 0; k < SPARKS; k++) {
+      const a = rnd() * TAU, v = 0.55 + 0.45 * Math.sqrt(rnd());
+      dirs[k * 2] = Math.cos(a) * v; dirs[k * 2 + 1] = Math.sin(a) * v;
+    }
+    stars.push({ vx: s * Math.cos(ph) * sp, vy: s * Math.sin(ph) * sp, front: z > 0,
+                 life: 9 + rnd() * 3.4, id: (rnd() * 1e9) | 0,
+                 tb: 1.45 + Math.pow(rnd(), 0.8) * 2.3, rm: 0.07 + rnd() * 0.06, dirs });
+  }
+  const palette = ["80,255,140", "255,70,90", "90,150,255", "190,110,255", "60,230,255",
+                   "255,110,200", "255,200,70", "140,255,90", "255,140,60"];
+  const satellites = [];
+  const nSat = 8 + Math.floor(rnd() * 3);
+  for (let i = 0; i < nSat; i++) {
+    const ang = i / nSat * TAU + rnd() * 0.5, d = 0.08 + rnd() * 0.3;
+    const dirs = [];
+    for (let k = 0; k < 56; k++) {
+      const z = rnd() * 2 - 1, ph = rnd() * TAU, s = Math.sqrt(1 - z * z);
+      dirs.push(s * Math.cos(ph), s * Math.sin(ph));
+    }
+    satellites.push({ x: Math.cos(ang) * d, y: Math.sin(ang) * d * 0.9, r: 0.13 + rnd() * 0.07,
+                      color: palette[(i + Math.floor(rnd() * 3)) % palette.length],
+                      delay: 0.15 + rnd() * 0.45, life: 1.5 + rnd() * 0.6, dirs });
+  }
+  const crackles = [];
+  for (let i = 0; i < 120; i++) {
+    const rays = 6 + Math.floor(rnd() * 4), rot = rnd() * TAU, dirs = [];
+    for (let k = 0; k < rays; k++) { const a = rot + k / rays * TAU; dirs.push(Math.cos(a), Math.sin(a)); }
+    crackles.push({ star: Math.floor(rnd() * stars.length), tc: 1.2 + rnd() * 2.8, dur: 0.3 + rnd() * 0.2,
+                    size: 0.04 + rnd() * 0.04, dirs });
+  }
+  const rockets = [{ x: 0, start: 0, dur: BREAK, main: true }];
+  for (let i = 0; i < 2; i++) {
+    const side = i === 0 ? -1 : 1;
+    rockets.push({ x: side * (0.45 + rnd() * 0.45), start: 0.1 + rnd() * 0.9, dur: 1.4 + rnd() * 0.8,
+                   top: 0.25 + rnd() * 0.5, main: false });
+  }
+  return { stars, satellites, crackles, rockets };
+}
+let SHOW = buildShow(SEED);
+
+// ---------------------------------------------------------------- canvases
+const app = document.getElementById("app");
+const sceneEl = document.getElementById("scene");
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const mk = () => { const c = document.createElement("canvas"); return [c, c.getContext("2d")]; };
+const [fwC, fw] = mk();              // fireworks only, additive
+const halves = [mk(), mk(), mk(), mk()];   // 1/2, 1/4, 1/8, 1/16 for bloom
+const [bgC, bg] = mk();              // sky gradient
+const [fgC, fg] = mk();              // bridge structure
+const sprites = {};
+
+function sprite(rgb) {
+  if (sprites[rgb]) return sprites[rgb];
+  const [c, g] = mk(); c.width = c.height = 64;
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, "rgba(255,255,255,1)");
+  grd.addColorStop(0.12, `rgba(${rgb},0.95)`);
+  grd.addColorStop(0.35, `rgba(${rgb},0.28)`);
+  grd.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+  return (sprites[rgb] = c);
+}
+
+// a white star with four light spikes, like a camera sees a very bright spark
+function flareSprite() {
+  if (sprites.flare) return sprites.flare;
+  const [c, g] = mk(); c.width = c.height = 128;
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 30);
+  grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.15, "rgba(255,245,225,0.9)");
+  grd.addColorStop(0.5, "rgba(255,215,160,0.25)"); grd.addColorStop(1, "rgba(255,200,140,0)");
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  g.globalCompositeOperation = "lighter";
+  for (const [ang, len, wid] of [[0, 62, 2.2], [Math.PI / 2, 62, 2.2], [Math.PI / 4, 30, 1.2], [-Math.PI / 4, 30, 1.2]]) {
+    g.save(); g.translate(64, 64); g.rotate(ang);
+    const lg = g.createLinearGradient(-len, 0, len, 0);
+    lg.addColorStop(0, "rgba(255,240,220,0)"); lg.addColorStop(0.5, "rgba(255,255,255,1)"); lg.addColorStop(1, "rgba(255,240,220,0)");
+    g.fillStyle = lg; g.fillRect(-len, -wid / 2, len * 2, wid);
+    g.restore();
+  }
+  return (sprites.flare = c);
+}
+function hazeSprite() {
+  if (sprites.haze) return sprites.haze;
+  const [c, g] = mk(); c.width = c.height = 128;
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, "rgba(255,170,80,1)"); grd.addColorStop(0.5, "rgba(255,140,60,0.45)"); grd.addColorStop(1, "rgba(255,120,40,0)");
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  return (sprites.haze = c);
+}
+const SPARK_RGB = ["255,250,236", "255,198,105", "240,140,62"];
+const sparkBuckets = Array.from({ length: 9 }, () => []);
+
+const S = {};      // scene geometry in device pixels
+let skyStars = [], city = [], pylons = [];
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(sceneEl.clientWidth * dpr));
+  const h = Math.max(1, Math.round(sceneEl.clientHeight * dpr));
+  canvas.width = fwC.width = bgC.width = fgC.width = w;
+  canvas.height = fwC.height = bgC.height = fgC.height = h;
+  halves.forEach(([c], i) => { const f = 2 << i; c.width = Math.max(1, Math.ceil(w / f)); c.height = Math.max(1, Math.ceil(h / f)); });
+  S.w = w; S.h = h; S.dpr = dpr;
+  S.R = 0.34 * Math.min(w, h * 0.95);
+  S.cx = w / 2; S.cy = h * 0.4;
+  S.hy = h * 0.865;                      // bridge deck / horizon
+  S.px = Math.max(1, S.R * 0.0055);      // one spark dot
+
+  const rnd = mulberry32(SEED * 7 + 1);
+  // sky
+  const g = bg.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, "#010207"); g.addColorStop(0.7, "#04070f"); g.addColorStop(0.865, "#0b1222"); g.addColorStop(1, "#05070c");
+  bg.fillStyle = g; bg.fillRect(0, 0, w, h);
+  skyStars = [];
+  const nStars = Math.round(w * h / (2600 * dpr * dpr));
+  for (let i = 0; i < nStars; i++) skyStars.push([rnd() * w, rnd() * S.hy * 0.97, (0.5 + rnd() * 1.1) * dpr, rnd() * 0.5 + 0.1, rnd() * TAU, 0.5 + rnd() * 2]);
+
+  // city lights from the deck down to the bottom edge: denser and smaller near the horizon
+  city = [];
+  const nCity = Math.round(w * (h - S.hy) / (20 * dpr * dpr)) + 300;
+  for (let i = 0; i < nCity; i++) {
+    const u = rnd(), sky = rnd() < 0.12;
+    const y = sky ? S.hy - rnd() * 0.022 * h : S.hy + Math.pow(u, 1.5) * (h - S.hy);
+    const depth = clamp((y - S.hy) / (h - S.hy), 0, 1);
+    city.push([rnd() * w, y, (0.6 + depth * 1.6 + rnd() * 0.5) * dpr, Math.floor(rnd() * 4), 0.3 + rnd() * 0.7, rnd() * TAU]);
+  }
+
+  // bridge: cable-stayed pylons spaced across the width
+  fg.clearRect(0, 0, w, h);
+  const span = Math.max(0.33 * Math.min(w, h * 1.1), 120 * dpr);
+  const ph = h * 0.065;
+  pylons = [];
+  for (let x = S.cx - span * 1.5; x > -span; x -= span) pylons.push(x);
+  for (let x = S.cx - span * 0.5; x < w + span; x += span) pylons.push(x);
+  // skyline behind the bridge: dark towers with lit windows
+  for (let x = -rnd() * 20 * dpr; x < w;) {
+    const bw = (8 + rnd() * 26) * dpr, bh = h * (0.008 + Math.pow(rnd(), 2.2) * 0.05);
+    fg.fillStyle = "rgba(9,13,24,0.95)";
+    fg.fillRect(x, S.hy - bh, bw - 2 * dpr, bh);
+    const warm = rnd() < 0.6;
+    for (let wy = S.hy - bh + 2 * dpr; wy < S.hy - 2 * dpr; wy += 3 * dpr)
+      for (let wx = x + 1.5 * dpr; wx < x + bw - 3 * dpr; wx += 3 * dpr)
+        if (rnd() < 0.35) {
+          fg.fillStyle = warm ? `rgba(255,${190 + rnd() * 40 | 0},130,${0.35 + rnd() * 0.5})` : `rgba(190,215,255,${0.3 + rnd() * 0.5})`;
+          fg.fillRect(wx, wy, 1.2 * dpr, 1.2 * dpr);
+        }
+    x += bw + rnd() * 14 * dpr;
+  }
+  fg.lineCap = "round";
+  for (const x of pylons) {
+    const top = S.hy - ph;
+    fg.strokeStyle = "rgba(160,185,230,0.28)"; fg.lineWidth = 0.7 * dpr;
+    fg.beginPath();
+    for (let k = 1; k <= 10; k++) {
+      const d = span * 0.47 * k / 10, yA = top + ph * 0.06 + k * ph * 0.025;
+      fg.moveTo(x, yA); fg.lineTo(x - d, S.hy); fg.moveTo(x, yA); fg.lineTo(x + d, S.hy);
+    }
+    fg.stroke();
+    fg.strokeStyle = "rgba(190,210,245,0.75)"; fg.lineWidth = 2 * dpr;
+    fg.beginPath(); fg.moveTo(x, top); fg.lineTo(x, S.hy + ph * 0.25); fg.stroke();
+  }
+  fg.strokeStyle = "rgba(170,195,240,0.55)"; fg.lineWidth = 1.6 * dpr;
+  fg.beginPath(); fg.moveTo(0, S.hy); fg.lineTo(w, S.hy); fg.stroke();
+  fg.fillStyle = "rgba(255,214,150,0.9)";
+  for (let x = 2 * dpr; x < w; x += 7 * dpr) fg.fillRect(x, S.hy - 1.4 * dpr, 1.4 * dpr, 1.4 * dpr);
+  S.pylonTop = S.hy - ph;
+
+  fitCode();
+  if (STILL !== null || paused) draw(showTime());
+}
+
+// ---------------------------------------------------------------- drawing
+const CITY_RGB = ["255,205,150", "235,240,255", "150,190,255", "255,150,80"];
+const DOT_RGB = ["255,240,205", "255,196,100", "235,125,55"];      // head, body, tail of a trail
+const LEVELS = [0.12, 0.28, 0.5, 0.85];
+
+// bucketed dot drawing: one fill per (colour, brightness) pair instead of one per dot
+const buckets = Array.from({ length: 3 * LEVELS.length }, () => []);
+function dot(ci, b, x, y) {
+  if (b < 0.05) return;
+  const li = b < 0.2 ? 0 : b < 0.4 ? 1 : b < 0.68 ? 2 : 3;
+  buckets[ci * LEVELS.length + li].push(x, y);
+}
+function flushDots(g, size) {
+  for (let i = 0; i < buckets.length; i++) {
+    const arr = buckets[i]; if (!arr.length) continue;
+    g.globalAlpha = LEVELS[i % LEVELS.length];
+    g.fillStyle = `rgb(${DOT_RGB[(i / LEVELS.length) | 0]})`;
+    g.beginPath();
+    for (let k = 0; k < arr.length; k += 2) g.rect(arr[k] - size / 2, arr[k + 1] - size / 2, size, size);
+    g.fill();
+    arr.length = 0;
+  }
+  g.globalAlpha = 1;
+}
+
+function drawRocket(g, r, t) {
+  const R = S.R, u = (t - r.start) / r.dur;
+  if (u < 0 || u > 1.25) return;
+  const y0 = (S.hy - S.cy) / R, y1 = r.main ? 0 : -r.top + y0 * 0.5;
+  const at = v => {
+    const k = clamp(v, 0, 1), e = 1 - Math.pow(1 - k, 1.8);
+    return [S.cx + (r.x + 0.012 * Math.sin(k * 9 + r.x * 5)) * R, S.cy + (y0 + (y1 - y0) * e) * R];
+  };
+  const fade = r.main ? 1 : 1 - smooth(0.75, 1.0, u);
+  const after = 1 - smooth(1, 1.25, u);
+  // the fuse: a tail written in characters
+  g.font = `${Math.round(R * 0.045)}px ui-monospace, Consolas, monospace`;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  const n = 18;
+  for (let j = 0; j < n; j++) {
+    const v = Math.min(u, 1) - j * 0.011;
+    if (v < 0) break;
+    const [x, y] = at(v);
+    const f = j / n, drift = j * j * 0.00025 * R;
+    const ch = TAIL[(j + Math.floor(t * 24) + (hash(j * 31 + (r.x * 100 | 0)) * 6 | 0)) % TAIL.length];
+    g.globalAlpha = Math.pow(1 - f, 1.5) * fade * after * (0.55 + 0.45 * hash(j + Math.floor(t * 30) * 17));
+    g.fillStyle = f < 0.2 ? "rgb(255,236,200)" : f < 0.55 ? "rgb(255,190,100)" : "rgb(230,120,60)";
+    g.fillText(ch, x + Math.sin(j * 2.1 + t * 13) * R * 0.004, y + drift);
+  }
+  g.globalAlpha = 1;
+  if (u <= 1) {
+    const [x, y] = at(u), s = R * (r.main ? 0.09 : 0.06) * fade;
+    g.globalAlpha = 0.9 * fade;
+    g.drawImage(sprite("255,210,140"), x - s / 2, y - s / 2, s, s);
+    g.globalAlpha = 1;
+  }
+}
+
+function drawShell(g, t) {
+  const age = t - BREAK;
+  if (age < 0) return;
+  const R = S.R, cx = S.cx, cy = S.cy, px = S.px;
+  const E = spread(age), Fa = gravity(age);
+
+  // flash
+  if (age < 0.8) {
+    const f = Math.pow(1 - age / 0.8, 2);
+    const grd = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.4);
+    grd.addColorStop(0, `rgba(255,244,220,${0.75 * f})`);
+    grd.addColorStop(0.25, `rgba(255,215,160,${0.25 * f})`);
+    grd.addColorStop(1, "rgba(255,200,140,0)");
+    g.fillStyle = grd; g.fillRect(0, 0, S.w, S.h);
+    g.fillStyle = `rgba(255,220,180,${0.05 * f})`; g.fillRect(0, 0, S.w, S.h);
+  }
+
+  const stars = SHOW.stars;
+  // chrysanthemum streaks
+  const lineA = 1 - smooth(1.2, 2.6, age);
+  if (lineA > 0.01) {
+    const a0 = Math.max(0, age - 0.32), E0 = spread(a0), F0 = gravity(a0);
+    g.lineWidth = Math.max(1, R * 0.0035); g.lineCap = "round";
+    for (const front of [false, true]) {
+      g.globalAlpha = lineA * (front ? 0.75 : 0.4);
+      g.strokeStyle = front ? "rgb(255,242,220)" : "rgb(255,215,160)";
+      g.beginPath();
+      for (const p of stars) {
+        if (p.front !== front) continue;
+        g.moveTo(cx + p.vx * E0 * R, cy + (p.vy * E0 + F0) * R);
+        g.lineTo(cx + p.vx * E * R, cy + (p.vy * E + Fa) * R);
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+
+  // warm smoke glow lit from inside the shell
+  if (age > 0.6 && age < 12) {
+    const hz = smooth(0.6, 2.5, age) * (1 - smooth(5, 12, age)), s = R * 2.3 * E;
+    g.globalAlpha = 0.11 * hz;
+    g.drawImage(hazeSprite(), cx - s / 2, cy + Fa * R * 0.7 - s / 2, s, s);
+    g.globalAlpha = 1;
+  }
+
+  // glitter trails: sample the same past ages for every star
+  const glitA = smooth(0.6, 1.8, age);
+  const tick = Math.floor(t * 20);
+  if (glitA > 0.01) {
+    const L = 0.25 + 0.17 * age, n = Math.round(clamp(6 + age * 2.2, 6, 30));
+    const sE = [], sF = [];
+    for (let j = 0; j < n; j++) { const ta = Math.max(0, age - L * j / n); sE.push(spread(ta)); sF.push(gravity(ta)); }
+    for (const p of stars) {
+      const life = clamp((p.life - age) / 2.5, 0, 1);
+      if (life <= 0) continue;
+      const base = glitA * life * (1 - 0.55 * smooth(4, 8, age)) * (p.front ? 1 : 0.7);
+      for (let j = 0; j < n; j++) {
+        const f = j / n;
+        const fl = hash(p.id + j * 7919 + tick * 104729);
+        const b = base * Math.pow(1 - f, 0.8) * (0.25 + 0.75 * fl);
+        dot(f < 0.2 ? 0 : f < 0.6 ? 1 : 2, b, cx + p.vx * sE[j] * R, cy + (p.vy * sE[j] + sF[j]) * R);
+      }
+    }
+    flushDots(g, px);
+  }
+
+  // star heads
+  const white = sprite("255,236,205"), gold = sprite("255,180,80");
+  const goldMix = smooth(1.0, 2.4, age);
+  const hs = R * 0.045;
+  for (const p of stars) {
+    const life = clamp((p.life - age) / 2.5, 0, 1);
+    if (life <= 0) continue;
+    const x = cx + p.vx * E * R, y = cy + (p.vy * E + Fa) * R;
+    const strobe = age > 2.5 ? 0.35 + 0.65 * hash(p.id + tick * 31337) : 1;
+    const popped = age - p.tb > 0.3 ? 0.22 : 1;      // after its own burst the star itself fades
+    const a = life * strobe * popped * (p.front ? 1 : 0.65);
+    const s = hs * (age < 0.3 ? 1.4 : 1) * (age > 3 ? 0.8 : 1);
+    if (goldMix < 1) { g.globalAlpha = a * (1 - goldMix); g.drawImage(white, x - s / 2, y - s / 2, s, s); }
+    if (goldMix > 0) { g.globalAlpha = a * goldMix; g.drawImage(age > 3 && strobe > 0.85 ? white : gold, x - s / 2, y - s / 2, s, s); }
+  }
+  g.globalAlpha = 1;
+
+  // every star pops into its own little chrysanthemum of fine sparks
+  if (age > 1.3) {
+    const flares = [];
+    for (const arr of sparkBuckets) arr.length = 0;
+    for (const p of stars) {
+      const dt = age - p.tb;
+      if (dt < 0) continue;
+      const life = clamp((p.life - age) / 2.5, 0, 1);
+      if (life <= 0) continue;
+      const Lw = 0.1 + 0.1 * dt, dt0 = Math.max(0, dt - Lw), a0 = age - (dt - dt0);
+      const E0 = spread(a0), F0 = gravity(a0);
+      const x1 = cx + p.vx * E * R, y1 = cy + (p.vy * E + Fa) * R;
+      const x0 = cx + p.vx * E0 * R, y0 = cy + (p.vy * E0 + F0) * R;
+      const r1 = p.rm * R * (1 - Math.exp(-6 * dt)), r0 = p.rm * R * (1 - Math.exp(-6 * dt0));
+      const g1 = 0.006 * dt * dt * R, g0 = 0.006 * dt0 * dt0 * R;     // sparks sag a little faster
+      const ci = dt < 0.35 ? 0 : dt < 2.8 ? 1 : 2;
+      const cool = 0.18 + 0.82 * (1 - smooth(1.2, 5.5, dt));          // sparks dim as they fall
+      const base = life * cool * (p.front ? 1 : 0.7) * Math.min(1, dt / 0.06);
+      const d = p.dirs;
+      for (let k = 0; k < SPARKS; k++) {
+        // most sparks burn out after the crackle; a few keep falling as the willow
+        const burn = k < 3 ? 1 : 1 - smooth(1.2, 1.6 + hash(p.id + k * 31) * 1.8, dt);
+        if (burn <= 0) continue;
+        const b = base * burn * (0.3 + 0.7 * hash(p.id * 13 + k + tick * 7717));
+        const arr = sparkBuckets[ci * 3 + (b < 0.3 ? 0 : b < 0.6 ? 1 : 2)];
+        const dx = d[k * 2], dy = d[k * 2 + 1];
+        arr.push(x0 + dx * r0, y0 + dy * r0 + g0, x1 + dx * r1, y1 + dy * r1 + g1);
+      }
+      if (dt < 0.4) flares.push(x1, y1, (1 - dt / 0.4) * life);
+      else if (age < 9 && hash(p.id + tick * 2654435) > 0.992) flares.push(x1, y1 + g1, 0.6 * life);
+    }
+    g.lineWidth = Math.max(1, R * 0.0026); g.lineCap = "round";
+    for (let i = 0; i < sparkBuckets.length; i++) {
+      const arr = sparkBuckets[i]; if (!arr.length) continue;
+      g.strokeStyle = `rgb(${SPARK_RGB[(i / 3) | 0]})`;
+      g.globalAlpha = [0.3, 0.55, 0.9][i % 3];
+      g.beginPath();
+      for (let k = 0; k < arr.length; k += 4) { g.moveTo(arr[k], arr[k + 1]); g.lineTo(arr[k + 2], arr[k + 3]); }
+      g.stroke();
+    }
+    const fl = flareSprite(), fs = R * 0.15;
+    for (let k = 0; k < flares.length; k += 3) {
+      const s = fs * (0.5 + 0.5 * flares[k + 2]);
+      g.globalAlpha = Math.min(1, flares[k + 2]);
+      g.drawImage(fl, flares[k] - s / 2, flares[k + 1] - s / 2, s, s);
+    }
+    g.globalAlpha = 1;
+  }
+
+  // coloured satellite blooms inside the shell
+  for (const sat of SHOW.satellites) {
+    const dt = age - sat.delay;
+    if (dt < 0 || dt > sat.life) continue;
+    const scx = cx + sat.x * E * R, scy = cy + (sat.y * E + Fa) * R;
+    const rr = sat.r * R * (1 - Math.exp(-4.5 * dt)), rr0 = sat.r * R * (1 - Math.exp(-4.5 * Math.max(0, dt - 0.15)));
+    const fade = Math.pow(1 - dt / sat.life, 1.2);
+    const sp = sprite(sat.color), ss = R * 0.03;
+    g.strokeStyle = `rgb(${sat.color})`; g.lineWidth = Math.max(1, R * 0.003);
+    g.globalAlpha = 0.6 * fade;
+    g.beginPath();
+    for (let k = 0; k < sat.dirs.length; k += 2) {
+      g.moveTo(scx + sat.dirs[k] * rr0, scy + sat.dirs[k + 1] * rr0 + dt * dt * R * 0.02);
+      g.lineTo(scx + sat.dirs[k] * rr, scy + sat.dirs[k + 1] * rr + dt * dt * R * 0.02);
+    }
+    g.stroke();
+    for (let k = 0; k < sat.dirs.length; k += 2) {
+      g.globalAlpha = fade * (dt > sat.life * 0.6 ? 0.3 + 0.7 * hash(k + tick * 977) : 0.95);
+      g.drawImage(sp, scx + sat.dirs[k] * rr - ss / 2, scy + sat.dirs[k + 1] * rr + dt * dt * R * 0.02 - ss / 2, ss, ss);
+    }
+    if (dt < 0.2) { const s = R * 0.25 * (1 - dt / 0.2); g.globalAlpha = 0.8; g.drawImage(sp, scx - s / 2, scy - s / 2, s, s); }
+  }
+  g.globalAlpha = 1;
+
+  // crackle: white star-shaped pops riding on the shell
+  g.strokeStyle = "rgb(255,250,240)"; g.lineWidth = Math.max(1, R * 0.003);
+  for (const c of SHOW.crackles) {
+    const k = (age - c.tc) / c.dur;
+    if (k < 0 || k > 1) continue;
+    const p = stars[c.star];
+    const x = cx + p.vx * E * R, y = cy + (p.vy * E + Fa) * R;
+    const len = c.size * R * (1 - Math.pow(1 - k, 3));
+    g.globalAlpha = Math.pow(1 - k, 1.4);
+    g.beginPath();
+    for (let d = 0; d < c.dirs.length; d += 2) {
+      g.moveTo(x + c.dirs[d] * len * 0.2, y + c.dirs[d + 1] * len * 0.2);
+      g.lineTo(x + c.dirs[d] * len, y + c.dirs[d + 1] * len);
+    }
+    g.stroke();
+    const s = R * 0.07 * (1 - k);
+    g.drawImage(white, x - s / 2, y - s / 2, s, s);
+  }
+  g.globalAlpha = 1;
+}
+
+function draw(t) {
+  const w = S.w, h = S.h, dpr = S.dpr;
+
+  // 1. fireworks layer
+  fw.globalCompositeOperation = "source-over";
+  fw.clearRect(0, 0, w, h);
+  fw.globalCompositeOperation = "lighter";
+  for (const r of SHOW.rockets) drawRocket(fw, r, t);
+  drawShell(fw, t);
+  fw.globalCompositeOperation = "source-over";
+
+  // 2. bloom chain
+  let src = fwC;
+  for (const [c, g] of halves) {
+    g.globalCompositeOperation = "copy"; g.imageSmoothingEnabled = true;
+    g.drawImage(src, 0, 0, c.width, c.height);
+    src = c;
+  }
+
+  // 3. sky
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+  ctx.drawImage(bgC, 0, 0);
+  ctx.fillStyle = "#fff";
+  for (const [x, y, s, a, ph, sp] of skyStars) {
+    ctx.globalAlpha = a * (0.6 + 0.4 * Math.sin(t * sp + ph));
+    ctx.fillRect(x, y, s, s);
+  }
+  ctx.globalAlpha = 1;
+
+  // 4. fireworks above the horizon, with glow
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, w, S.hy); ctx.clip();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.drawImage(fwC, 0, 0);
+  ctx.globalAlpha = 0.5; ctx.drawImage(halves[1][0], 0, 0, w, h);
+  ctx.globalAlpha = 0.4; ctx.drawImage(halves[2][0], 0, 0, w, h);
+  ctx.globalAlpha = 0.65; ctx.drawImage(halves[3][0], 0, 0, w, h);
+  ctx.restore();
+
+  // 5. bridge
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+  ctx.drawImage(fgC, 0, 0);
+  const blink = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3.2));
+  for (const x of pylons) {
+    const s = 10 * dpr;
+    ctx.globalAlpha = blink;
+    ctx.drawImage(sprite("255,40,40"), x - s / 2, S.pylonTop - s / 2, s, s);
+  }
+  ctx.globalAlpha = 1;
+
+  // 6. reflection of the sky show in the haze and water below the deck
+  const wave = Math.sin(TAU * t / 3);
+  const half = halves[0][0], wh = h - S.hy, step = Math.max(2, Math.round(3 * dpr));
+  ctx.globalCompositeOperation = "lighter";
+  for (let y = 0; y < wh; y += step) {
+    const depth = y / wh;
+    const sy = (S.hy - (y + step) * 2.4) / 2;
+    if (sy + step * 1.2 < 0) break;
+    const dx = Math.sin(y * 0.09 / dpr + t * 2.1) * (2 + depth * 6) * dpr * (1 + 0.5 * wave);
+    ctx.globalAlpha = 0.16 * (1 - depth * 0.7);
+    ctx.drawImage(half, 0, Math.max(0, sy), half.width, step * 1.2, dx, S.hy + y, w, step);
+  }
+
+  // 7. city lights, shimmering with the reflection wave
+  const cityLv = [[], [], [], []].map(() => [[], [], []]);
+  for (const [x, y, s, ci, a, ph] of city) {
+    const v = a * (0.7 + 0.3 * Math.sin(TAU * t / 3 + x * 0.013 / dpr + y * 0.05 / dpr + ph * 0.3));
+    cityLv[ci][v < 0.35 ? 0 : v < 0.6 ? 1 : 2].push(x, y, s);
+  }
+  ctx.globalCompositeOperation = "lighter";
+  for (let ci = 0; ci < 4; ci++) {
+    ctx.fillStyle = `rgb(${CITY_RGB[ci]})`;
+    for (let li = 0; li < 3; li++) {
+      const arr = cityLv[ci][li]; if (!arr.length) continue;
+      ctx.globalAlpha = [0.3, 0.55, 0.9][li];
+      ctx.beginPath();
+      for (let k = 0; k < arr.length; k += 3) ctx.rect(arr[k], arr[k + 1], arr[k + 2], arr[k + 2]);
+      ctx.fill();
+    }
+  }
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+
+  // gentle fade at the loop seam
+  const seam = Math.max(smooth(LENGTH - 0.6, LENGTH, t), 1 - smooth(0, 0.4, t));
+  if (seam > 0 && STILL === null) { ctx.fillStyle = `rgba(0,0,0,${seam * 0.6})`; ctx.fillRect(0, 0, w, h); }
+
+  drawCode(t);
+}
+
+// ---------------------------------------------------------------- the editor
+const CODE = `// fireworks.js: one shell, eighteen seconds
+const LENGTH = 18, BREAK = 3.5;
+const CENTER = { x: 540, y: 514 };
+
+function fireworks(t) {
+  const sky = new NightSky(t);
+  sky.cityLights();
+  if (t < BREAK) {
+    const path = ascent(CENTER, BREAK);
+    const heat = flame(t / BREAK);
+    sky.fuse(path, t, heat, "|!:.+'");
+  } else {
+    const age = t - BREAK;
+    sky.flash(CENTER, age);
+    const spread = age * (1 - .27 * exp(-age));
+    sky.chrysanthemum(CENTER, spread);
+    for (const shell of satellites) {
+      const dt = age - shell.delay;
+      if (dt > 0 && dt < shell.life)
+        sky.bloom(shell, dt);
+    }
+    sky.crackle(stars, age);
+    const fall = gravity(age, { drag: 0.29 });
+    for (const branch of willow) {
+      if (age < branch.life)
+        sky.cascade(branch, age, fall);
+    }
+  }
+  sky.reflect(sin(2 * PI * t / 3));
+  return sky.expose();
+}`;
+
+// syntax classes, one per character
+const TOKEN = /(?<com>\/\/.*)|(?<str>"(?:[^"\\]|\\.)*")|(?<kw>\b(?:const|let|function|if|else|for|of|return|new)\b)|(?<num>(?<![\w.])\.?\d+(?:\.\d+)?)|(?<fn>[A-Za-z_]\w*(?=\())|(?<cn>\b[A-Z][A-Z_]+\b)|(?<ty>\b[A-Z][a-z]\w*)|(?<pu>[{}()\[\];,.:=*+\-\/<>&|!])/g;
+const charCls = new Array(CODE.length).fill("");
+for (const m of CODE.matchAll(TOKEN)) {
+  const cls = Object.keys(m.groups).find(k => m.groups[k] !== undefined);
+  for (let i = 0; i < m[0].length; i++) charCls[m.index + i] = cls;
+}
+// indentation appears at once, like an editor's auto-indent; everything else is typed
+const typedIdx = [];
+{
+  let lineStart = true;
+  for (let i = 0; i < CODE.length; i++) {
+    const ch = CODE[i];
+    if (ch === "\n") { lineStart = true; typedIdx.push(i); continue; }
+    if (lineStart && ch === " ") continue;
+    lineStart = false; typedIdx.push(i);
+  }
+}
+const typedOf = sub => typedIdx.findIndex(i => i >= CODE.indexOf(sub));
+const KEYS = [[0.2, 0], [3.4, typedOf("  } else {")], [13.0, typedOf("  sky.reflect")], [15.8, typedIdx.length]];
+function typedAt(t) {
+  if (t >= KEYS[KEYS.length - 1][0]) return typedIdx.length;
+  for (let k = 1; k < KEYS.length; k++) {
+    if (t < KEYS[k][0]) {
+      const [t0, c0] = KEYS[k - 1], [t1, c1] = KEYS[k];
+      return Math.max(0, Math.floor(c0 + (c1 - c0) * (t - t0) / (t1 - t0)));
+    }
+  }
+  return 0;
+}
+function rawEnd(n) {
+  if (n <= 0) return 0;
+  let end = typedIdx[n - 1] + 1;
+  if (CODE[end - 1] === "\n") while (CODE[end] === " ") end++;   // auto-indent the new line
+  return end;
+}
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const scrollEl = document.getElementById("scroll");
+const bodyEl = scrollEl.parentElement;
+let lastEnd = -1, lastCaret = null, codeY = 0, lineH = 20, visLines = 10;
+function fitCode() {
+  const W = bodyEl.clientWidth;
+  if (!W) return;
+  const fs = clamp(W / (52 * 0.61), 8, 17);
+  app.style.setProperty("--fs", fs.toFixed(2) + "px");
+  lineH = fs * 1.6;
+  visLines = Math.max(3, Math.floor((bodyEl.clientHeight - fs * 0.8) / lineH));
+  lastEnd = -1;
+}
+function drawCode(t) {
+  if (app.classList.contains("nocode")) return;
+  const end = rawEnd(typedAt(t));
+  const caretOn = end < CODE.length ? true : Math.floor(t * 1.8) % 2 === 0;
+  if (end !== lastEnd || caretOn !== lastCaret) {
+    lastEnd = end; lastCaret = caretOn;
+    const text = CODE.slice(0, end);
+    const lines = text.split("\n");
+    let html = "", i = 0;
+    lines.forEach((ln, li) => {
+      let row = "", run = "", cls = null;
+      for (let k = 0; k < ln.length; k++, i++) {
+        const c = charCls[i];
+        if (c !== cls) { if (run) row += cls ? `<span class="${cls}">${esc(run)}</span>` : esc(run); run = ""; cls = c; }
+        run += ln[k];
+      }
+      if (run) row += cls ? `<span class="${cls}">${esc(run)}</span>` : esc(run);
+      i++; // newline
+      const cur = li === lines.length - 1;
+      if (cur) row += `<span class="caret${caretOn ? "" : " off"}"></span>`;
+      html += `<div class="ln${cur ? " cur" : ""}"><b>${li + 1}</b><span>${row}</span></div>`;
+    });
+    scrollEl.innerHTML = html;
+    drawCode.curLine = lines.length;
+  }
+  const target = Math.max(0, (drawCode.curLine || 1) - visLines + 1) * lineH;
+  codeY += (target - codeY) * (STILL !== null ? 1 : 0.15);
+  scrollEl.style.transform = `translateY(${-codeY.toFixed(1)}px)`;
+}
+
+// ---------------------------------------------------------------- loop and controls
+let paused = false, t0 = performance.now(), pausedAt = 0;
+function showTime() {
+  if (STILL !== null) return clamp(STILL, 0, LENGTH);
+  const now = paused ? pausedAt : performance.now();
+  return ((now - t0) / 1000) % LENGTH;
+}
+function frame() {
+  if (!paused && STILL === null) draw(showTime());
+  requestAnimationFrame(frame);
+}
+
+if (params.get("code") === "1") app.classList.remove("nocode");
+new ResizeObserver(resize).observe(sceneEl);
+new ResizeObserver(() => { fitCode(); }).observe(bodyEl);
+resize();
+draw(showTime());
+requestAnimationFrame(frame);
+
+function togglePause() {
+  if (paused) { t0 += performance.now() - pausedAt; paused = false; }
+  else { pausedAt = performance.now(); paused = true; }
+}
+function seek(d) {
+  const now = paused ? pausedAt : performance.now();
+  t0 -= d * 1000;
+  if ((now - t0) < 0) t0 = now;
+  draw(showTime());
+}
+addEventListener("keydown", e => {
+  if (e.key === " ") { togglePause(); e.preventDefault(); }
+  else if (e.key === "r" || e.key === "R") { t0 = paused ? pausedAt : performance.now(); draw(showTime()); }
+  else if (e.key === "c" || e.key === "C") { app.classList.toggle("nocode"); requestAnimationFrame(resize); }
+  else if (e.key === "n" || e.key === "N") { SHOW = buildShow((Math.random() * 1e9) | 0); }
+  else if (e.key === "ArrowRight") seek(1);
+  else if (e.key === "ArrowLeft") seek(-1);
+  else if (e.key === "f" || e.key === "F") toggleFs();
+});
+canvas.addEventListener("click", togglePause);
+
+// fullscreen button
+const fsBtn = document.getElementById("fs");
+const fsEl = document.documentElement;
+const canFs = !!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen);
+const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function toggleFs() {
+  if (!canFs) return;
+  if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl);
+}
+if (canFs && STILL === null) {
+  fsBtn.hidden = false;
+  fsBtn.addEventListener("click", e => { e.stopPropagation(); toggleFs(); });
+  const sync = () => fsBtn.classList.toggle("on", fsOn());
+  document.addEventListener("fullscreenchange", sync);
+  document.addEventListener("webkitfullscreenchange", sync);
+  let idle;
+  const wake = () => { fsBtn.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => fsBtn.classList.add("idle"), 2500); };
+  addEventListener("pointermove", wake); addEventListener("pointerdown", wake); wake();
+}
+</script>
+<script>
+if (new URLSearchParams(location.search).has('embed')) {
+  const s = document.createElement('style');
+  s.textContent = '#fs,#code{display:none!important}#scene{flex:1 1 auto!important}';
+  document.head.appendChild(s);
+}
+</script>
+</body>
+</html>
