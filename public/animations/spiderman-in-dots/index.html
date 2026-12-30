@@ -97,8 +97,8 @@
   const easeOutQuart = (x) => 1 - Math.pow(1 - x, 4);
 
   // Exact metallic web-shooter wrist coordinates measured from dots.bin
-  const WRIST_LEFT = { x: 0.145, y: -0.22 };    // his right outstretched wrist (viewer's left)
-  const WRIST_RIGHT = { x: 0.445, y: -0.23 };   // his left outstretched wrist (viewer's right)
+  const WRIST_LEFT = { x: 0.125, y: -0.205 };   // his right hand (viewer's left)
+  const WRIST_RIGHT = { x: 0.455, y: -0.215 };  // his left hand (viewer's right)
 
   const VS = `
     attribute vec3 aPos;
@@ -292,233 +292,165 @@
     return { x: (ndcX * 0.5 + 0.5) * cssW, y: (0.5 - ndcY * 0.5) * cssH };
   }
 
-  // Deterministic seeded RNG so organic silk webs look hand-crafted every replay
-  function mulberry32(seed) {
-    let a = seed | 0;
-    return () => {
-      a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function buildOrganicSplat(seed, baseAngles, maxR) {
-    const rnd = mulberry32(seed);
-    const rays = baseAngles.map((a) => ({
-      angle: a + (rnd() - 0.5) * 0.28,
-      len: maxR * (0.48 + rnd() * 0.62),
-      curve: (rnd() - 0.5) * 0.22,
-      width: 0.55 + rnd() * 1.15,
-      alpha: 0.28 + rnd() * 0.46,
-      delay: rnd() * 0.18,
-    }));
-    const bridges = [];
-    for (let i = 0; i < rays.length - 1; i++) {
-      // Irregular partial silk loops (organic, NEVER rigid uniform concentric circles!)
-      const loopCount = 1 + Math.floor(rnd() * 3);
-      for (let k = 0; k < loopCount; k++) {
-        if (rnd() < 0.26) continue;
-        bridges.push({
-          i,
-          rFrac: 0.22 + (k * 0.23) + (rnd() - 0.5) * 0.1,
-          sag: 0.66 + rnd() * 0.24,
-          alpha: 0.18 + rnd() * 0.34,
-          width: 0.45 + rnd() * 0.65,
-          delay: 0.18 + k * 0.14 + rnd() * 0.12,
-        });
-      }
-    }
-    const drops = [];
-    for (let i = 0; i < 16; i++) {
-      const ri = Math.floor(rnd() * rays.length);
-      drops.push({
-        ri,
-        u: 0.14 + rnd() * 0.72,
-        size: 0.7 + rnd() * 1.6,
-        phase: rnd() * Math.PI * 2,
-      });
-    }
-    return { rays, bridges, drops };
-  }
-
-  const SPLAT_LEFT = buildOrganicSplat(1019, [-2.55, -1.92, -1.18, -0.52, 0.22, 0.94, 1.55], 1.0);
-  const SPLAT_RIGHT = buildOrganicSplat(2083, [0.42, 1.08, 1.82, 2.55, 3.08, 3.72, 4.35], 1.0);
-
-  // Subtle wet silk impact bloom on glass + asymmetric irregular threads
-  function drawOrganicGlassWeb(ctx, ox, oy, radius, splat, prog, time) {
+  // Draw silky spider web sticking to a screen corner (curved spokes + catenary rings + dew glints)
+  function drawGlassWeb(ctx, ox, oy, radius, spokes, rings, startAngle, arcSpan, prog, time) {
     if (prog <= 0.01) return;
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
 
-    const sway = Math.sin(time * 0.9) * 1.6;
+    const angles = [];
+    for (let i = 0; i <= spokes; i++) {
+      angles.push(startAngle + (arcSpan * i) / spokes + Math.sin(i * 2.1) * 0.045);
+    }
 
-    // 1) Soft out-of-focus wet silk smear on camera lens right at impact point
-    const hubFade = clamp(prog * 1.6);
-    const lensGlow = ctx.createRadialGradient(ox, oy, 0, ox, oy, radius * 0.18 + 8);
-    lensGlow.addColorStop(0, `rgba(255,255,255,${(0.55 * hubFade).toFixed(3)})`);
-    lensGlow.addColorStop(0.28, `rgba(220,235,255,${(0.20 * hubFade).toFixed(3)})`);
-    lensGlow.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = lensGlow;
-    ctx.beginPath();
-    ctx.arc(ox, oy, radius * 0.18 + 8, 0, Math.PI * 2);
-    ctx.fill();
+    // 1) Radiating silk spokes shooting outward from impact point on glass
+    const spokeProg = easeOutQuart(clamp(prog * 1.35));
+    for (let i = 0; i < angles.length; i++) {
+      const a = angles[i];
+      const len = radius * (0.86 + (i % 2) * 0.14) * spokeProg;
+      const ex = ox + Math.cos(a) * len;
+      const ey = oy + Math.sin(a) * len;
 
-    const tipOf = (ray, pScale) => {
-      const len = ray.len * radius * pScale;
-      const ex = ox + Math.cos(ray.angle) * len + sway * pScale;
-      const ey = oy + Math.sin(ray.angle) * len + sway * 0.5 * pScale;
-      const mx = (ox + ex) * 0.5 - Math.sin(ray.angle) * len * ray.curve;
-      const my = (oy + ey) * 0.5 + Math.cos(ray.angle) * len * ray.curve;
-      return { ex, ey, mx, my };
-    };
-
-    const ptOnRay = (ray, u, pScale) => {
-      const { ex, ey, mx, my } = tipOf(ray, pScale);
-      const inv = 1 - u;
-      return {
-        x: inv * inv * ox + 2 * inv * u * mx + u * u * ex,
-        y: inv * inv * oy + 2 * inv * u * my + u * u * ey,
-      };
-    };
-
-    // 2) Irregular anchor strands spreading organically across the glass
-    const rayScales = splat.rays.map((ray) => easeOutQuart(clamp((prog - ray.delay) / 0.65)));
-    for (let i = 0; i < splat.rays.length; i++) {
-      const ray = splat.rays[i];
-      const rs = rayScales[i];
-      if (rs <= 0.01) continue;
-      const { ex, ey, mx, my } = tipOf(ray, rs);
       const grad = ctx.createLinearGradient(ox, oy, ex, ey);
-      grad.addColorStop(0, `rgba(255,255,255,${(ray.alpha * 1.15).toFixed(3)})`);
-      grad.addColorStop(0.55, `rgba(225,238,255,${(ray.alpha * 0.65).toFixed(3)})`);
-      grad.addColorStop(1, 'rgba(200,220,245,0)');
+      grad.addColorStop(0, 'rgba(255,255,255,0.88)');
+      grad.addColorStop(0.45, 'rgba(220,235,255,0.52)');
+      grad.addColorStop(1, 'rgba(180,205,235,0.0)');
+
       ctx.strokeStyle = grad;
-      ctx.lineWidth = ray.width;
+      ctx.lineWidth = i % 2 === 0 ? 1.4 : 0.95;
       ctx.beginPath();
       ctx.moveTo(ox, oy);
-      ctx.quadraticCurveTo(mx, my, ex, ey);
+      ctx.lineTo(ex, ey);
       ctx.stroke();
     }
 
-    // 3) Asymmetric sagging silk bridge arcs clinging loosely between random rays
-    for (const br of splat.bridges) {
-      const bp = clamp((prog - br.delay) / 0.55);
-      if (bp <= 0.01) continue;
-      const rA = splat.rays[br.i];
-      const rB = splat.rays[br.i + 1];
-      const sA = rayScales[br.i];
-      const sB = rayScales[br.i + 1];
-      if (sA < 0.2 || sB < 0.2) continue;
-      const p0 = ptOnRay(rA, br.rFrac, sA);
-      const p1 = ptOnRay(rB, br.rFrac * 0.94, sB);
-      const cx = ox + ((p0.x + p1.x) * 0.5 - ox) * br.sag;
-      const cy = oy + ((p0.y + p1.y) * 0.5 - oy) * br.sag;
-      const shimmer = 0.85 + 0.15 * Math.sin(time * 2.2 + br.i);
-      ctx.strokeStyle = `rgba(236,245,255,${(br.alpha * bp * shimmer).toFixed(3)})`;
-      ctx.lineWidth = br.width;
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.quadraticCurveTo(cx, cy, p1.x, p1.y);
-      ctx.stroke();
+    // 2) Concentric scalloped catenary silk rings clinging between spokes
+    const ringStart = 0.22;
+    if (prog > ringStart) {
+      const rp = clamp((prog - ringStart) / (1 - ringStart));
+      const shownRings = Math.ceil(rp * rings);
+
+      for (let r = 1; r <= shownRings; r++) {
+        const ringAlpha = clamp((rp * rings - (r - 1)) * 1.25);
+        const rr = (radius * 0.78 * r) / rings;
+        const fade = 1 - (r / (rings + 2)) * 0.55;
+        const shimmer = 0.85 + 0.15 * Math.sin(time * 2.6 - r * 0.8);
+
+        ctx.strokeStyle = `rgba(235,244,255,${(0.54 * ringAlpha * fade * shimmer).toFixed(3)})`;
+        ctx.lineWidth = r <= 2 ? 1.15 : 0.85;
+        ctx.beginPath();
+        for (let i = 0; i < angles.length - 1; i++) {
+          const a0 = angles[i];
+          const a1 = angles[i + 1];
+          const x0 = ox + Math.cos(a0) * rr;
+          const y0 = oy + Math.sin(a0) * rr;
+          const x1 = ox + Math.cos(a1) * rr;
+          const y1 = oy + Math.sin(a1) * rr;
+          // Inward organic silk sag toward web hub
+          const midA = (a0 + a1) * 0.5;
+          const sag = rr * 0.84;
+          const cx = ox + Math.cos(midA) * sag;
+          const cy = oy + Math.sin(midA) * sag;
+          if (i === 0) ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(cx, cy, x1, y1);
+        }
+        ctx.stroke();
+
+        // Tiny glossy dewdrop glints at alternating web intersections
+        for (let i = 0; i < angles.length; i += 2) {
+          const gx = ox + Math.cos(angles[i]) * rr;
+          const gy = oy + Math.sin(angles[i]) * rr;
+          const glint = Math.pow(Math.max(0, Math.sin(time * 3.1 + i * 1.7 + r)), 6);
+          ctx.fillStyle = `rgba(255,255,255,${((0.35 + glint * 0.65) * ringAlpha * fade).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 1.0 + glint * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
 
-    // 4) Fine glistening wet droplets along silk strands
-    for (const d of splat.drops) {
-      const rs = rayScales[d.ri];
-      if (rs < d.u + 0.1) continue;
-      const p = ptOnRay(splat.rays[d.ri], d.u, rs);
-      const gl = Math.pow(Math.max(0, Math.sin(time * 2.8 + d.phase)), 7);
-      ctx.fillStyle = `rgba(255,255,255,${(0.28 + gl * 0.65).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, d.size * (0.85 + gl * 0.55), 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // 3) Bright silky impact hub where the strand slapped the glass
+    const hubGlow = ctx.createRadialGradient(ox, oy, 0, ox, oy, 22 * spokeProg + 2);
+    hubGlow.addColorStop(0, `rgba(255,255,255,${(0.92 * clamp(1.2 - prog * 0.35)).toFixed(3)})`);
+    hubGlow.addColorStop(0.35, `rgba(215,232,255,${(0.32 * clamp(1.2 - prog * 0.35)).toFixed(3)})`);
+    hubGlow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = hubGlow;
+    ctx.beginPath();
+    ctx.arc(ox, oy, 22 * spokeProg + 2, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
 
-  // Natural physics-based web throw: fast launch -> slight whip & spring snap -> depth-of-field bokeh near glass!
-  function drawNaturalWebThrow(ctx, from, to, rawT, time, seed) {
-    if (rawT <= 0.005) return;
-    const launch = 1 - Math.pow(2, -9.5 * clamp(rawT)); // fast movie "thwip!" acceleration
-    const ex = lerp(from.x, to.x, launch);
-    const ey = lerp(from.y, to.y, launch);
+  // Draw shooting tapered silk strand from wrist straight to impact point on phone glass
+  function drawWebStrand(ctx, from, to, shootT, time) {
+    if (shootT <= 0.01) return;
+    const e = easeOutCubic(clamp(shootT));
+    const ex = lerp(from.x, to.x, e);
+    const ey = lerp(from.y, to.y, e);
 
+    // Slight whipcurve perpendicular to strand that tightens taut on impact
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len;
     const ny = dx / len;
-
-    // Physical whip & damped spring bounce right after sticking onto glass
-    const afterImpact = Math.max(0, rawT - 0.85);
-    const springBounce = Math.exp(-afterImpact * 5.2) * Math.sin(afterImpact * 22.0) * 14;
-    const airDroop = rawT < 0.85 ? (1 - launch) * 28 : 4.5 + Math.sin(time * 1.15 + seed) * 2.4;
-    const whip = springBounce + Math.sin(time * 7.5 + seed) * Math.max(0, 1 - rawT * 0.9) * 5;
-
-    const cx = lerp(from.x, ex, 0.54) + nx * whip;
-    const cy = lerp(from.y, ey, 0.54) + ny * whip + airDroop;
+    const whip = Math.sin(clamp(shootT) * Math.PI) * 18 + Math.sin(time * 9.0) * (1 - clamp(shootT * 0.7)) * 4;
+    const cx = lerp(from.x, ex, 0.52) + nx * whip;
+    const cy = lerp(from.y, ey, 0.52) + ny * whip;
 
     ctx.save();
     ctx.lineCap = 'round';
 
-    // Segmented tapered silk cable (thin sharp at wrist -> thicker soft bokeh near camera glass!)
-    const segs = 22;
-    let prevX = from.x;
-    let prevY = from.y;
-    for (let i = 1; i <= segs; i++) {
-      const u = i / segs;
-      const inv = 1 - u;
-      const px = inv * inv * from.x + 2 * inv * u * cx + u * u * ex;
-      const py = inv * inv * from.y + 2 * inv * u * cy + u * u * ey;
-
-      // Soft lens-bokeh outer sheath grows thicker near glass (u -> 1)
-      ctx.strokeStyle = `rgba(232,244,255,${(0.11 + u * 0.24).toFixed(3)})`;
-      ctx.lineWidth = 1.4 + u * 6.8;
-      ctx.beginPath();
-      ctx.moveTo(prevX, prevY);
-      ctx.lineTo(px, py);
-      ctx.stroke();
-
-      // Crisp inner twisted silk core
-      ctx.strokeStyle = `rgba(255,255,255,${(0.42 + u * 0.52).toFixed(3)})`;
-      ctx.lineWidth = 0.75 + u * 1.75;
-      ctx.beginPath();
-      ctx.moveTo(prevX, prevY);
-      ctx.lineTo(px, py);
-      ctx.stroke();
-
-      prevX = px;
-      prevY = py;
-    }
-
-    // Subtle frayed micro-fibers spiraling organically along the silk line
-    ctx.strokeStyle = 'rgba(238,246,255,0.38)';
-    ctx.lineWidth = 0.7;
+    // Outer soft glossy sheen (makes it feel like silk right near the glass!)
+    const gOuter = ctx.createLinearGradient(from.x, from.y, ex, ey);
+    gOuter.addColorStop(0, 'rgba(255,255,255,0.22)');
+    gOuter.addColorStop(0.55, 'rgba(235,245,255,0.34)');
+    gOuter.addColorStop(1, 'rgba(255,255,255,0.62)');
+    ctx.strokeStyle = gOuter;
+    ctx.lineWidth = 4.2;
     ctx.beginPath();
-    for (let i = 0; i <= 26; i++) {
-      const u = i / 26;
+    ctx.moveTo(from.x, from.y);
+    ctx.quadraticCurveTo(cx, cy, ex, ey);
+    ctx.stroke();
+
+    // Inner razor-sharp twin silk strand
+    const gCore = ctx.createLinearGradient(from.x, from.y, ex, ey);
+    gCore.addColorStop(0, 'rgba(255,255,255,0.55)');
+    gCore.addColorStop(1, 'rgba(255,255,255,0.96)');
+    ctx.strokeStyle = gCore;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.quadraticCurveTo(cx, cy, ex, ey);
+    ctx.stroke();
+
+    // Delicate intertwined spiral silk wobble
+    ctx.strokeStyle = 'rgba(220,235,255,0.45)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    const steps = 18;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
       const inv = 1 - u;
       const px = inv * inv * from.x + 2 * inv * u * cx + u * u * ex;
       const py = inv * inv * from.y + 2 * inv * u * cy + u * u * ey;
-      const twist = Math.sin(u * 20.0 + seed * 3.1 - time * 3.5) * (1.0 + u * 4.2);
-      if (i === 0) ctx.moveTo(px + nx * twist, py + ny * twist);
-      else ctx.lineTo(px + nx * twist, py + ny * twist);
+      const wave = Math.sin(u * 26 - time * 12) * (1.8 + u * 2.2);
+      if (i === 0) ctx.moveTo(px + nx * wave, py + ny * wave);
+      else ctx.lineTo(px + nx * wave, py + ny * wave);
     }
     ctx.stroke();
 
-    // Subtle brief muzzle flash right at his wrist shooter on launch
-    if (rawT < 0.45) {
-      const f = Math.pow(1 - rawT / 0.45, 2) * 0.85;
-      const flare = ctx.createRadialGradient(from.x, from.y, 0, from.x, from.y, 18);
+    // Bright shooter muzzle flare at wrist right as web launches!
+    if (shootT < 0.7) {
+      const f = (1 - shootT / 0.7) * 0.9;
+      const flare = ctx.createRadialGradient(from.x, from.y, 0, from.x, from.y, 20);
       flare.addColorStop(0, `rgba(255,255,255,${f.toFixed(3)})`);
-      flare.addColorStop(0.45, `rgba(195,225,255,${(f * 0.38).toFixed(3)})`);
+      flare.addColorStop(0.4, `rgba(180,220,255,${(f * 0.45).toFixed(3)})`);
       flare.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = flare;
       ctx.beginPath();
-      ctx.arc(from.x, from.y, 18, 0, Math.PI * 2);
+      ctx.arc(from.x, from.y, 20, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -735,24 +667,25 @@
     const webStart = 6.75;
     if (calm || t >= webStart) {
       const wt = calm ? 4.0 : t - webStart;
-      const shootL = Math.max(0, wt / 0.42);
-      const shootR = Math.max(0, (wt - 0.18) / 0.42);
-      const splatL = clamp((wt - 0.24) / 1.15);
-      const splatR = clamp((wt - 0.42) / 1.15);
+      const shootL = clamp(wt / 0.36);
+      const shootR = clamp((wt - 0.12) / 0.36);
+      const splatL = clamp((wt - 0.28) / 1.1);
+      const splatR = clamp((wt - 0.4) / 1.1);
 
       const wristL = toScreen(WRIST_LEFT.x, WRIST_LEFT.y, zoom, focusX, focusY, roll, view.panX, view.panY, cssW, cssH);
       const wristR = toScreen(WRIST_RIGHT.x, WRIST_RIGHT.y, zoom, focusX, focusY, roll, view.panX, view.panY, cssW, cssH);
 
-      // Natural asymmetric landing spots framing the glass without blocking face or wish text
-      const splatRadius = Math.min(cssW, cssH) * 0.34;
-      const hitL = { x: cssW * 0.08, y: cssH * 0.66 };
-      const hitR = { x: cssW * 0.91, y: cssH * 0.27 };
+      // Anchor points hug the left & right glass edges/corners cleanly (never blocks eyes or text!)
+      const cornerR = Math.min(cssW, cssH) * 0.46;
+      const hitL = { x: cssW * 0.06, y: cssH * 0.72 };
+      const hitR = { x: cssW * 0.94, y: cssH * 0.24 };
 
-      drawNaturalWebThrow(wctx, wristL, hitL, shootL, t, 1.0);
-      drawNaturalWebThrow(wctx, wristR, hitR, shootR, t, 2.7);
+      drawWebStrand(wctx, wristL, hitL, shootL, t);
+      drawWebStrand(wctx, wristR, hitR, shootR, t + 1.3);
 
-      drawOrganicGlassWeb(wctx, hitL.x, hitL.y, splatRadius, SPLAT_LEFT, splatL, t);
-      drawOrganicGlassWeb(wctx, hitR.x, hitR.y, splatRadius * 0.92, SPLAT_RIGHT, splatR, t + 1.1);
+      // Left lower-glass corner web + right upper-glass corner web framing the scene!
+      drawGlassWeb(wctx, hitL.x, hitL.y, cornerR, 7, 5, -Math.PI * 0.62, Math.PI * 1.18, splatL, t);
+      drawGlassWeb(wctx, hitR.x, hitR.y, cornerR, 7, 5, Math.PI * 0.44, Math.PI * 1.18, splatR, t + 0.9);
     }
 
     requestAnimationFrame(render);
