@@ -2032,3 +2032,230 @@ button:focus-visible,
     padding: 28px 18px;
   }
 }
+
+/* Lazy-loaded theme canvases & original Rose note-to-bouquet stage */
+.theme-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000000;
+}
+
+.theme-fallback {
+  width: 100%;
+  height: 100%;
+  background: #000000;
+}
+
+.preview-card--themed {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.preview-card__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.62;
+  pointer-events: none;
+}
+
+.preview-card__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.72) 100%);
+  pointer-events: none;
+}
+
+.preview-card--themed .preview-card__top,
+.preview-card--themed .preview-card__body,
+.preview-card--themed .preview-card__foot {
+  position: relative;
+  z-index: 2;
+}
+
+.view-theme-bg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100svh;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.view-theme-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.68) 100%);
+  pointer-events: none;
+}
+
+.view-card--over-canvas {
+  position: relative;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Rose theme interactive note -> bloom stage */
+.view-rose-wrap {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 720px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.rose-stage {
+  position: relative;
+  width: 100%;
+  min-height: 500px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: #000000;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rose-stage__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rose-note {
+  position: relative;
+  z-index: 3;
+  width: min(calc(100% - 36px), 410px);
+  min-height: 290px;
+  padding: 28px 24px 24px;
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.018) 0px,
+      rgba(0, 0, 0, 0.018) 1px,
+      transparent 1px,
+      transparent 26px
+    ),
+    linear-gradient(180deg, #fafaf7 0%, #f0f0eb 100%);
+  color: #0b0b0b;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  gap: 18px;
+  transition: transform 0.28s var(--ease-out), box-shadow 0.28s var(--ease-out);
+}
+
+.rose-note:hover {
+  transform: translateY(-4px) rotate(-0.6deg);
+  box-shadow: 0 36px 110px rgba(0, 0, 0, 0.92);
+}
+
+.rose-note__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: #525252;
+}
+
+.rose-note__to {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-style: italic;
+  color: #0a0a0a;
+}
+
+.rose-note__msg {
+  font-family: var(--font-sans);
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: #1c1c1c;
+  white-space: pre-wrap;
+  word-break: break-word;
+  flex: 1;
+}
+
+.rose-note__cta {
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(0, 0, 0, 0.22);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #000000;
+  text-align: center;
+}
+
+.rose-overlay {
+  position: relative;
+  z-index: 3;
+  align-self: flex-end;
+  width: 100%;
+  padding: 24px 22px 22px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.78) 38%, rgba(0, 0, 0, 0.94) 100%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.75s var(--ease-out), transform 0.75s var(--ease-out);
+}
+
+.rose-overlay.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.rose-overlay__name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 6vw, 2.7rem);
+  line-height: 1.05;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.rose-overlay__msg {
+  margin: 0 0 8px;
+  max-width: 48ch;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.86);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.view-actions--floating {
+  margin-top: 0;
+}
+
+@media (max-width: 420px) {
+  .rose-stage {
+    min-height: 440px;
+  }
+
+  .rose-note {
+    min-height: 250px;
+    padding: 22px 18px 18px;
+  }
+}

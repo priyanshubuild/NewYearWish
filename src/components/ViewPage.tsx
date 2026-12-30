@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import { THEME_OPTIONS } from '../../shared/validation';
+import { ThemeCanvas } from './themes/ThemeCanvas';
 
 interface ViewPageProps {
   slug: string;
@@ -279,25 +280,17 @@ export function ViewPage({
           </m.div>
         )}
 
-        {state.status === 'unlocked' && (
-          <m.article
-            className="view-card view-card--unlocked"
-            initial={{ opacity: 0, y: 18, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="view-unlocked__top">
-              <span className="section-eyebrow">HAPPY NEW YEAR 2027</span>
-              <span className="saved-item__theme">{themeLabel}</span>
-            </div>
-
-            <h1 className="view-recipient">{state.name}</h1>
-            <p className="view-message">{state.message}</p>
-
-            <div className="view-actions view-actions--unlocked">
+        {state.status === 'unlocked' && state.theme === 'rose' && (
+          <div className="view-rose-wrap">
+            <ThemeCanvas
+              theme="rose"
+              name={state.name}
+              message={state.message}
+            />
+            <div className="view-actions view-actions--floating">
               <button
                 type="button"
-                className="btn btn--primary"
+                className="btn btn--primary btn--sm"
                 onClick={() =>
                   onNavigate(`/create?to=${encodeURIComponent(state.name)}`)
                 }
@@ -306,7 +299,7 @@ export function ViewPage({
               </button>
               <button
                 type="button"
-                className="btn btn--quiet"
+                className="btn btn--quiet btn--sm"
                 onClick={() => {
                   setReportStatus('idle');
                   setReportMessage('');
@@ -316,7 +309,51 @@ export function ViewPage({
                 Report
               </button>
             </div>
-          </m.article>
+          </div>
+        )}
+
+        {state.status === 'unlocked' && state.theme !== 'rose' && (
+          <>
+            <ThemeCanvas theme={state.theme} className="view-theme-bg" />
+            <div className="view-theme-scrim" aria-hidden="true" />
+            <m.article
+              className="view-card view-card--unlocked view-card--over-canvas"
+              initial={{ opacity: 0, y: 18, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="view-unlocked__top">
+                <span className="section-eyebrow">HAPPY NEW YEAR 2027</span>
+                <span className="saved-item__theme">{themeLabel}</span>
+              </div>
+
+              <h1 className="view-recipient">{state.name}</h1>
+              <p className="view-message">{state.message}</p>
+
+              <div className="view-actions view-actions--unlocked">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() =>
+                    onNavigate(`/create?to=${encodeURIComponent(state.name)}`)
+                  }
+                >
+                  Wish back <span className="btn__arrow" aria-hidden="true">→</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--quiet"
+                  onClick={() => {
+                    setReportStatus('idle');
+                    setReportMessage('');
+                    setReportOpen(true);
+                  }}
+                >
+                  Report
+                </button>
+              </div>
+            </m.article>
+          </>
         )}
       </main>
 

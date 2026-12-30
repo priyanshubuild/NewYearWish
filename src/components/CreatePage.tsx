@@ -15,6 +15,7 @@ import {
   shuffleIndices,
 } from '../data/suggestions';
 import type { SavedWishEntry } from '../lib/myWishes';
+import { ThemeCanvas } from './themes/ThemeCanvas';
 
 declare global {
   interface Window {
@@ -542,7 +543,14 @@ export function CreatePage({
                   <span className="saved-item__theme">{selectedThemeMeta.label}</span>
                 </div>
 
-                <div className="preview-card">
+                <div className="preview-card preview-card--themed">
+                  <ThemeCanvas
+                    theme={theme}
+                    compact
+                    className="preview-card__canvas"
+                  />
+                  <div className="preview-card__scrim" aria-hidden="true" />
+
                   <div className="preview-card__top">
                     <span>HAPPY NEW YEAR</span>
                     <span>2027</span>
