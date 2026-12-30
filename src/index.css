@@ -625,12 +625,6 @@ textarea:focus-visible {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  max-height: 208px;
-  overflow-y: auto;
-  padding-right: 4px;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
 
 .swatch {
@@ -1211,8 +1205,7 @@ textarea:focus-visible {
   }
 
   .theme-swatches {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-height: 184px;
+    grid-template-columns: 1fr;
   }
 
   .big-countdown {
