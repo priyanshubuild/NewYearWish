@@ -1,5 +1,7 @@
 # Deploying New Year 2027 Wish Site on `ny.priyanshugupta.com`
 
+> **Testing note:** `UNLOCK_FOR_TESTING = "true"` is currently enabled in `wrangler.toml` so wishes open immediately while testing. Set it back to `"false"` before the real midnight launch (see `TODO-LAUNCH.md`).
+
 Free tiers only: **Cloudflare Workers**, **D1**, and **Turnstile**. Never commit or paste secrets into chat.
 
 ## 1. Create a free Cloudflare account

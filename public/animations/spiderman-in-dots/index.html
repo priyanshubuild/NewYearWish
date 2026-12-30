@@ -12,6 +12,9 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
     background: #000000;
     color: #ffd6dc;
     font-family: ui-monospace, "JetBrains Mono", Menlo, monospace;
@@ -546,6 +549,23 @@
     }
   });
 
+  let lastTapTime = 0;
+  canvas.addEventListener('pointerup', (e) => {
+    if (e.pointerType !== 'mouse' && view.pointers.size === 1) {
+      const now = performance.now();
+      if (now - lastTapTime < 280) {
+        const cam = directorCamera((now - start) / 1000);
+        takeControl(cam);
+        view.zoomTo = view.zoomTo > 1.15 ? 1 : 2.3;
+        view.panXTo = 0;
+        view.panYTo = 0;
+        syncCursor();
+        lastTapTime = 0;
+      } else {
+        lastTapTime = now;
+      }
+    }
+  });
   const endPointer = (e) => {
     view.pointers.delete(e.pointerId);
     if (view.pointers.size < 2) view.pinchDist = 0;

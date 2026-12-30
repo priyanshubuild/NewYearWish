@@ -10,6 +10,9 @@ run_worker_first = ["/api/*", "/w/*"]
 
 [vars]
 ENVIRONMENT = "development"
+# TEMPORARILY "true" for deployment & testing (unlocks all wishes immediately).
+# IMPORTANT: Change back to "false" before real midnight launch (see TODO-LAUNCH.md).
+UNLOCK_FOR_TESTING = "true"
 # Public Turnstile site key (safe to commit once created; NOT the secret key).
 # Keep empty for local dev to use local dev mode.
 TURNSTILE_SITE_KEY = ""

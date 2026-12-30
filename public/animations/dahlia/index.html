@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dahlia Point-Lines</title>
 <style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
   canvas.drag{cursor:grabbing}
   #hint{position:fixed;left:0;right:0;bottom:18px;text-align:center;font:13px/1.4 system-ui,sans-serif;
@@ -419,7 +419,8 @@ function bind(o) {
 console.log(`Dahlia: ${BUF.dots.n.toLocaleString()} points, ${(BUF.fuzz.n / 2 + BUF.web.n / 2).toLocaleString()} lines`);
 
 function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const lowEnd = (navigator.hardwareConcurrency || 4) <= 4 && innerWidth < 480;
+  const dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1.5 : 2);
   cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
   gl.viewport(0, 0, cv.width, cv.height);
 }
@@ -467,7 +468,18 @@ cv.addEventListener('pointermove', e => {
   }
   touched();
 });
-const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) cv.classList.remove('drag'); };
+let lastTapDahlia = 0;
+const endPtr = e => {
+  const wasSingle = ptrs.size === 1;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (!ptrs.size) cv.classList.remove('drag');
+  if (e.type === 'pointerup' && e.pointerType !== 'mouse' && wasSingle) {
+    const n = performance.now();
+    if (n - lastTapDahlia < 280) { resetView(); lastTapDahlia = 0; }
+    else lastTapDahlia = n;
+  }
+};
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(toNdc(e.clientX, e.clientY), Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
 cv.addEventListener('dblclick', resetView);

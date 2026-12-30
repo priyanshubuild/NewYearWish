@@ -8,6 +8,7 @@ export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   ENVIRONMENT?: string;
+  UNLOCK_FOR_TESTING?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   ADMIN_TOKEN?: string;
@@ -372,8 +373,9 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     const timezone = resolveTimezone(request);
     const unlockAtMs = getNewYear2027UnlockUtcMs(timezone);
     const nowMs = Date.now();
+    const unlockedForTesting = env.UNLOCK_FOR_TESTING === 'true';
 
-    if (nowMs < unlockAtMs) {
+    if (!unlockedForTesting && nowMs < unlockAtMs) {
       // Confirm wish exists only without leaking name, message, or theme.
       const exists = await env.DB.prepare(
         'SELECT 1 AS found FROM wishes WHERE slug = ?1 AND hidden = 0'
