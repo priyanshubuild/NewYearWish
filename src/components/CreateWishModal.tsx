@@ -3,13 +3,11 @@ import { AnimatePresence, m } from 'motion/react';
 import {
   MAX_MESSAGE_LENGTH,
   MAX_NAME_LENGTH,
-  REVEAL_STYLES,
   THEME_OPTIONS,
   containsLink,
   countChars,
   getThemeMeta,
   validateWishInput,
-  type RevealStyle,
   type ThemeId,
 } from '../../shared/validation';
 import { SUGGESTIONS, shuffleIndices } from '../data/suggestions';
@@ -64,7 +62,6 @@ export function CreateWishModal({
   const [sender, setSender] = useState('');
   const [message, setMessage] = useState('');
   const [theme, setTheme] = useState<ThemeId>('spiderman-in-dots');
-  const [revealStyle, setRevealStyle] = useState<RevealStyle['id']>('glow');
 
   const [deck, setDeck] = useState<number[]>(() =>
     Array.from({ length: SUGGESTIONS.length }, (_, i) => i)
@@ -164,7 +161,6 @@ export function CreateWishModal({
 
   const handleSelectTheme = (id: ThemeId) => {
     setTheme(id);
-    setRevealStyle(getThemeMeta(id).defaultReveal);
   };
 
   const visibleSuggestions = useMemo(() => {
@@ -518,25 +514,6 @@ export function CreateWishModal({
                     </div>
                   </div>
 
-                  {/* Choose Reveal */}
-                  <div className="wfield">
-                    <span className="wfield__label">Choose Reveal</span>
-                    <div className="reveal-row" role="radiogroup" aria-label="Choose Reveal">
-                      {REVEAL_STYLES.map((r) => (
-                        <button
-                          key={r.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={revealStyle === r.id}
-                          className={`reveal-chip ${revealStyle === r.id ? 'is-active' : ''}`}
-                          onClick={() => setRevealStyle(r.id)}
-                        >
-                          {r.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
                   {siteKey && <div className="turnstile-slot" ref={turnstileRef} />}
 
                   {error && (
@@ -554,21 +531,19 @@ export function CreateWishModal({
                   </button>
                 </form>
 
-                {/* Right: Live actual animation preview */}
+                {/* Right: Live animation preview */}
                 <div className="wish-modal__preview" aria-label="Live animation preview">
                   <div className="preview-bar">
-                    <span className="preview-bar__label">LIVE PREVIEW · {selectedMeta.label}</span>
                     <span
-                      className="preview-bar__pos"
-                      style={{ color: selectedMeta.accent }}
-                    >
-                      Text: {selectedMeta.placement}
-                    </span>
+                      className="preview-bar__dot"
+                      style={{ background: selectedMeta.accent, boxShadow: `0 0 10px ${selectedMeta.accent}` }}
+                      aria-hidden="true"
+                    />
+                    <span className="preview-bar__label">{selectedMeta.label}</span>
                   </div>
                   <div className="preview-stage-wrap">
                     <ThemeStage
                       theme={theme}
-                      revealStyle={revealStyle}
                       name={name.trim() || 'Alex'}
                       sender={sender.trim() || 'Priyanshu'}
                       message={

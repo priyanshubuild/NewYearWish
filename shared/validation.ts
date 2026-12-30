@@ -11,18 +11,6 @@ export const ALLOWED_THEMES = [
 
 export type ThemeId = (typeof ALLOWED_THEMES)[number];
 
-export interface RevealStyle {
-  id: 'rise' | 'glow' | 'bloom' | 'drift';
-  label: string;
-}
-
-export const REVEAL_STYLES: RevealStyle[] = [
-  { id: 'rise', label: 'Soft Rise' },
-  { id: 'glow', label: 'Neon Glow' },
-  { id: 'bloom', label: 'Fade Bloom' },
-  { id: 'drift', label: 'Drift Up' },
-];
-
 export interface ThemeMeta {
   id: ThemeId;
   label: string;
@@ -33,7 +21,6 @@ export interface ThemeMeta {
   fontStyle: 'normal' | 'italic';
   placement: 'top' | 'bottom';
   revealDelayMs: number;
-  defaultReveal: RevealStyle['id'];
   kind: 'embed' | 'postmessage-embed';
   embedSrc: string;
 }
@@ -42,28 +29,26 @@ export const THEME_OPTIONS: ThemeMeta[] = [
   {
     id: 'spiderman-in-dots',
     label: 'Spider-Man in Dots',
-    accent: '#FF4557',
-    gradient: 'linear-gradient(90deg, #FF2E43 0%, #FFE6C7 48%, #4DA3FF 100%)',
-    textColor: '#FFF3F5',
+    accent: '#FF5C6C',
+    gradient: 'linear-gradient(95deg, #FF6B7A 0%, #FFFFFF 48%, #7EC2FF 100%)',
+    textColor: '#F8FAFC',
     fontFamily: "'Space Grotesk', sans-serif",
     fontStyle: 'normal',
     placement: 'bottom',
-    revealDelayMs: 7600,
-    defaultReveal: 'glow',
+    revealDelayMs: 6800,
     kind: 'embed',
     embedSrc: '/animations/spiderman-in-dots/?embed=1&v=9',
   },
   {
     id: 'doom-in-dots',
     label: 'Doom in Dots',
-    accent: '#A7FFC4',
-    gradient: 'linear-gradient(90deg, #A7FFC4 0%, #56D38C 48%, #D8F5E5 100%)',
-    textColor: '#E6F9EE',
+    accent: '#6EF2A5',
+    gradient: 'linear-gradient(95deg, #86F7B4 0%, #FFFFFF 52%, #B8FFE0 100%)',
+    textColor: '#F0FDF4',
     fontFamily: "'Space Grotesk', sans-serif",
     fontStyle: 'normal',
     placement: 'bottom',
     revealDelayMs: 4200,
-    defaultReveal: 'glow',
     kind: 'embed',
     embedSrc: '/animations/doom-in-dots/?embed=1',
   },
@@ -71,13 +56,12 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     id: 'wish-bouquet',
     label: 'Wish Bouquet',
     accent: '#F5B79C',
-    gradient: 'linear-gradient(90deg, #F6E2C4 0%, #EE7A6A 48%, #B81D4A 100%)',
+    gradient: 'linear-gradient(95deg, #F6E2C4 0%, #FFFFFF 50%, #F58DA0 100%)',
     textColor: '#FFF5EB',
     fontFamily: "'Playfair Display', Georgia, serif",
     fontStyle: 'italic',
     placement: 'top',
     revealDelayMs: 400,
-    defaultReveal: 'bloom',
     kind: 'postmessage-embed',
     embedSrc: '/animations/wish-bouquet/?v=32',
   },
@@ -85,27 +69,25 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     id: 'fireworks',
     label: 'Fireworks',
     accent: '#FFD166',
-    gradient: 'linear-gradient(90deg, #FFD166 0%, #FF6B9D 55%, #7DD3FC 100%)',
-    textColor: '#FFF5E0',
+    gradient: 'linear-gradient(95deg, #FFE082 0%, #FFFFFF 50%, #FF94B8 100%)',
+    textColor: '#FFFBEB',
     fontFamily: "'Space Grotesk', sans-serif",
     fontStyle: 'normal',
     placement: 'top',
-    revealDelayMs: 3600,
-    defaultReveal: 'glow',
+    revealDelayMs: 3200,
     kind: 'embed',
     embedSrc: '/animations/fireworks/?embed=1',
   },
   {
     id: 'dahlia',
     label: 'Dahlia Bouquet',
-    accent: '#FF4F9A',
-    gradient: 'linear-gradient(90deg, #FF4F9A 0%, #FFB347 50%, #B48CFF 100%)',
-    textColor: '#FFF2F8',
+    accent: '#FF70B8',
+    gradient: 'linear-gradient(95deg, #FF8CC6 0%, #FFFFFF 50%, #FFD480 100%)',
+    textColor: '#FFF7FB',
     fontFamily: "'Playfair Display', Georgia, serif",
     fontStyle: 'italic',
     placement: 'bottom',
-    revealDelayMs: 2800,
-    defaultReveal: 'bloom',
+    revealDelayMs: 2600,
     kind: 'embed',
     embedSrc: '/animations/dahlia/?embed=1',
   },

@@ -217,30 +217,21 @@ export function ViewPage({
               </p>
 
               <div className="big-countdown" role="timer" aria-live="polite">
-                <div className="big-countdown__item">
-                  <span className="big-countdown__num" style={{ color: '#FFD166' }}>
-                    {parts.days}
-                  </span>
-                  <span className="big-countdown__label">Days</span>
-                </div>
-                <div className="big-countdown__item">
-                  <span className="big-countdown__num" style={{ color: '#FF6B9D' }}>
-                    {parts.hours}
-                  </span>
-                  <span className="big-countdown__label">Hours</span>
-                </div>
-                <div className="big-countdown__item">
-                  <span className="big-countdown__num" style={{ color: '#B48CFF' }}>
-                    {parts.minutes}
-                  </span>
-                  <span className="big-countdown__label">Minutes</span>
-                </div>
-                <div className="big-countdown__item">
-                  <span className="big-countdown__num" style={{ color: '#7DD3FC' }}>
-                    {parts.seconds}
-                  </span>
-                  <span className="big-countdown__label">Seconds</span>
-                </div>
+                {[
+                  { value: parts.days, label: 'Days', color: '#FFD166' },
+                  { value: parts.hours, label: 'Hours', color: '#FF6B9D' },
+                  { value: parts.minutes, label: 'Minutes', color: '#B48CFF' },
+                  { value: parts.seconds, label: 'Seconds', color: '#7DD3FC' },
+                ].map((u) => (
+                  <div
+                    className="big-countdown__item"
+                    key={u.label}
+                    style={{ '--cd-color': u.color } as React.CSSProperties}
+                  >
+                    <span className="big-countdown__num">{u.value}</span>
+                    <span className="big-countdown__label">{u.label}</span>
+                  </div>
+                ))}
               </div>
 
               <div className="hero-v2__actions">

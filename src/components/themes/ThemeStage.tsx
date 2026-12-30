@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { getThemeMeta, type RevealStyle, type ThemeId } from '../../../shared/validation';
+import { getThemeMeta, type ThemeId } from '../../../shared/validation';
 
 interface ThemeStageProps {
   theme: ThemeId | string;
-  revealStyle?: RevealStyle['id'];
   name?: string;
   sender?: string;
   message?: string;
@@ -12,15 +11,10 @@ interface ThemeStageProps {
 }
 
 /**
- * Unified stage rendering full-quality live animations:
- * - Wish Bouquet (local animations/wish-bouquet/ via postMessage)
- * - Fireworks in Code (extracted MIT Canvas 2D hanabi shell over bridge)
- * - Dahlia Bouquet (extracted MIT WebGL 440k-dot bouquet)
- * - Doom in Dots (extracted MIT + CC BY 4.0 WebGL dot sculpture)
+ * Unified stage rendering full-quality live animations with crisp, matched overlays.
  */
 export function ThemeStage({
   theme,
-  revealStyle,
   name = '',
   sender = '',
   message = '',
@@ -28,7 +22,6 @@ export function ThemeStage({
   className = '',
 }: ThemeStageProps) {
   const meta = getThemeMeta(theme);
-  const activeReveal = revealStyle || meta.defaultReveal;
   const [revealed, setRevealed] = useState(compact);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const frameReadyRef = useRef(false);
@@ -44,7 +37,7 @@ export function ThemeStage({
       : meta.revealDelayMs;
     const id = window.setTimeout(() => setRevealed(true), delay);
     return () => window.clearTimeout(id);
-  }, [compact, meta.id, meta.revealDelayMs, activeReveal]);
+  }, [compact, meta.id, meta.revealDelayMs]);
 
   useEffect(() => {
     if (meta.kind !== 'postmessage-embed') {
@@ -128,12 +121,15 @@ export function ThemeStage({
 
       {hasText && (
         <div
-          className={`stage__message stage__message--${meta.placement} reveal-${activeReveal} ${
+          className={`stage__message stage__message--${meta.placement} ${
             revealed ? 'is-revealed' : ''
           }`}
         >
-          <span className="stage__eyebrow" style={{ color: meta.accent }}>
-            HAPPY NEW YEAR 2027
+          <span
+            className="stage__eyebrow"
+            style={{ color: meta.accent, textShadow: `0 2px 14px rgba(0,0,0,0.95), 0 0 18px ${meta.accent}66` }}
+          >
+            Happy New Year 2027
           </span>
 
           {name.trim() && (
@@ -143,6 +139,7 @@ export function ThemeStage({
                 fontFamily: meta.fontFamily,
                 fontStyle: meta.fontStyle,
                 backgroundImage: meta.gradient,
+                filter: `drop-shadow(0 4px 20px rgba(0,0,0,0.96)) drop-shadow(0 0 22px ${meta.accent}44)`,
               }}
             >
               {name.trim()}

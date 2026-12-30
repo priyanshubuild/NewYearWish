@@ -86,7 +86,7 @@ export function HomePage({ onMakeWish, myWishesCount, onOpenMyWishes }: HomePage
             Write a note. Pick a glowing animation. It opens at midnight.
           </m.p>
 
-          {/* Bold colorful display countdown */}
+          {/* Glowing obsidian glass countdown */}
           <m.div
             className={`big-countdown ${units.length === 3 ? 'big-countdown--three' : ''}`}
             initial={{ opacity: 0, y: 16 }}
@@ -97,13 +97,12 @@ export function HomePage({ onMakeWish, myWishesCount, onOpenMyWishes }: HomePage
             aria-label={countdown.targetLabel}
           >
             {units.map((u) => (
-              <div className="big-countdown__item" key={u.label}>
-                <span
-                  className="big-countdown__num"
-                  style={{ color: u.color, textShadow: `0 0 36px ${u.color}44` }}
-                >
-                  {u.value}
-                </span>
+              <div
+                className="big-countdown__item"
+                key={u.label}
+                style={{ '--cd-color': u.color } as React.CSSProperties}
+              >
+                <span className="big-countdown__num">{u.value}</span>
                 <span className="big-countdown__label">{u.label}</span>
               </div>
             ))}
