@@ -208,12 +208,7 @@ export function ViewPage({
           )}
 
           {state.status === 'locked' && (
-            <m.div
-              className="view-box"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            >
+            <div className="view-box">
               <h1 className="hero-v2__title">
                 Sealed until <span className="grad-text">midnight.</span>
               </h1>
@@ -264,7 +259,7 @@ export function ViewPage({
                   Report
                 </button>
               </div>
-            </m.div>
+            </div>
           )}
         </main>
       )}

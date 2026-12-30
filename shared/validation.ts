@@ -51,7 +51,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     revealDelayMs: 7600,
     defaultReveal: 'glow',
     kind: 'embed',
-    embedSrc: '/animations/spiderman-in-dots/index.html?embed=1&v=9',
+    embedSrc: '/animations/spiderman-in-dots/?embed=1&v=9',
   },
   {
     id: 'doom-in-dots',
@@ -65,7 +65,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     revealDelayMs: 4200,
     defaultReveal: 'glow',
     kind: 'embed',
-    embedSrc: '/animations/doom-in-dots/index.html?embed=1',
+    embedSrc: '/animations/doom-in-dots/?embed=1',
   },
   {
     id: 'wish-bouquet',
@@ -79,7 +79,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     revealDelayMs: 400,
     defaultReveal: 'bloom',
     kind: 'postmessage-embed',
-    embedSrc: '/animations/wish-bouquet/index.html?v=32',
+    embedSrc: '/animations/wish-bouquet/?v=32',
   },
   {
     id: 'fireworks',
@@ -93,7 +93,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     revealDelayMs: 3600,
     defaultReveal: 'glow',
     kind: 'embed',
-    embedSrc: '/animations/fireworks/index.html?embed=1',
+    embedSrc: '/animations/fireworks/?embed=1',
   },
   {
     id: 'dahlia',
@@ -107,7 +107,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     revealDelayMs: 2800,
     defaultReveal: 'bloom',
     kind: 'embed',
-    embedSrc: '/animations/dahlia/index.html?embed=1',
+    embedSrc: '/animations/dahlia/?embed=1',
   },
 ];
 
