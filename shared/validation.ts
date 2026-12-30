@@ -48,10 +48,10 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     fontFamily: "'Space Grotesk', sans-serif",
     fontStyle: 'normal',
     placement: 'bottom',
-    revealDelayMs: 4400,
+    revealDelayMs: 6800,
     defaultReveal: 'glow',
     kind: 'embed',
-    embedSrc: '/animations/spiderman-in-dots/index.html?embed=1',
+    embedSrc: '/animations/spiderman-in-dots/index.html?embed=1&v=2',
   },
   {
     id: 'doom-in-dots',
