@@ -4,9 +4,6 @@ import { getThemeMeta, type RevealStyle, type ThemeId } from '../../../shared/va
 const PythonMosaicTheme = lazy(() =>
   import('./PythonMosaicTheme').then((mod) => ({ default: mod.PythonMosaicTheme }))
 );
-const LetterBouquetTheme = lazy(() =>
-  import('./LetterBouquetTheme').then((mod) => ({ default: mod.LetterBouquetTheme }))
-);
 
 interface ThemeStageProps {
   theme: ThemeId | string;
@@ -18,10 +15,9 @@ interface ThemeStageProps {
 }
 
 /**
- * Unified stage rendering:
- * - Letter Bouquet (original folding handwritten letter -> word-bouquet on #000)
+ * Unified stage rendering ONLY themes backed by animations/:
  * - Actual extracted MIT WebGL/Canvas animations (fireworks.html, dahlia.html)
- * - Python-matched colorful character-mosaic bouquets
+ * - Python-matched colorful character-mosaic bouquets from animations/*.py
  */
 export function ThemeStage({
   theme,
@@ -47,16 +43,6 @@ export function ThemeStage({
     const id = window.setTimeout(() => setRevealed(true), delay);
     return () => window.clearTimeout(id);
   }, [compact, meta.id, meta.revealDelayMs, activeReveal]);
-
-  if (meta.kind === 'letter-bouquet') {
-    return (
-      <div className={`stage ${compact ? 'stage--compact' : 'stage--full'} ${className}`.trim()}>
-        <Suspense fallback={<div className="stage__fallback" aria-hidden="true" />}>
-          <LetterBouquetTheme name={name} message={message} compact={compact} />
-        </Suspense>
-      </div>
-    );
-  }
 
   const hasText = Boolean(name.trim() || message.trim());
 
