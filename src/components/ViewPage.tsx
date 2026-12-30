@@ -280,39 +280,42 @@ export function ViewPage({
           </m.div>
         )}
 
-        {state.status === 'unlocked' && state.theme === 'rose' && (
-          <div className="view-rose-wrap">
-            <ThemeCanvas
-              theme="rose"
-              name={state.name}
-              message={state.message}
-            />
-            <div className="view-actions view-actions--floating">
-              <button
-                type="button"
-                className="btn btn--primary btn--sm"
-                onClick={() =>
-                  onNavigate(`/create?to=${encodeURIComponent(state.name)}`)
-                }
-              >
-                Wish back <span className="btn__arrow" aria-hidden="true">→</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn--quiet btn--sm"
-                onClick={() => {
-                  setReportStatus('idle');
-                  setReportMessage('');
-                  setReportOpen(true);
-                }}
-              >
-                Report
-              </button>
+        {state.status === 'unlocked' &&
+          (state.theme === 'rose' || state.theme === 'letter-blooms') && (
+            <div className="view-rose-wrap">
+              <ThemeCanvas
+                theme={state.theme}
+                name={state.name}
+                message={state.message}
+              />
+              <div className="view-actions view-actions--floating">
+                <button
+                  type="button"
+                  className="btn btn--primary btn--sm"
+                  onClick={() =>
+                    onNavigate(`/create?to=${encodeURIComponent(state.name)}`)
+                  }
+                >
+                  Wish back <span className="btn__arrow" aria-hidden="true">→</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--quiet btn--sm"
+                  onClick={() => {
+                    setReportStatus('idle');
+                    setReportMessage('');
+                    setReportOpen(true);
+                  }}
+                >
+                  Report
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {state.status === 'unlocked' && state.theme !== 'rose' && (
+        {state.status === 'unlocked' &&
+          state.theme !== 'rose' &&
+          state.theme !== 'letter-blooms' && (
           <>
             <ThemeCanvas theme={state.theme} className="view-theme-bg" />
             <div className="view-theme-scrim" aria-hidden="true" />

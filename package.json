@@ -7,6 +7,9 @@
     "dev": "vite",
     "dev:worker": "wrangler dev --port 8787",
     "db:init:local": "wrangler d1 execute nywish-db --local --file=./schema.sql",
+    "db:export": "./scripts/export-db.sh remote",
+    "db:export:local": "./scripts/export-db.sh local",
+    "verify": "node ./scripts/verify.mjs",
     "typecheck": "tsc -b",
     "build": "tsc -b && vite build",
     "preview": "vite preview"

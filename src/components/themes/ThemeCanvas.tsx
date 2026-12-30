@@ -7,6 +7,9 @@ const ReadyTheme = lazy(() =>
 const RoseTheme = lazy(() =>
   import('./RoseTheme').then((mod) => ({ default: mod.RoseTheme }))
 );
+const LetterBloomsTheme = lazy(() =>
+  import('./LetterBloomsTheme').then((mod) => ({ default: mod.LetterBloomsTheme }))
+);
 
 interface ThemeCanvasProps {
   theme: ThemeId | string;
@@ -32,15 +35,16 @@ export function ThemeCanvas({
           compact={compact}
           className={className}
         />
+      ) : theme === 'letter-blooms' ? (
+        <LetterBloomsTheme
+          name={name}
+          message={message}
+          compact={compact}
+          className={className}
+        />
       ) : (
         <ReadyTheme
-          name={
-            theme === 'lanterns'
-              ? 'lanterns'
-              : theme === 'bloom' || theme === 'letter-blooms'
-                ? 'bloom'
-                : 'fireworks'
-          }
+          name={theme === 'lanterns' ? 'lanterns' : 'bloom' === theme ? 'bloom' : 'fireworks'}
           className={className}
         />
       )}

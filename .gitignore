@@ -12,3 +12,6 @@ dist
 # Keep third-party reference folders local only — never commit or push
 animations/dahlia-bouquet-main/
 animations/fireworks-in-code-main/
+
+# Local database backups (never commit user wishes)
+backups/
