@@ -10,7 +10,7 @@ Sign up at https://dash.cloudflare.com/sign-up.
 2. Cloudflare gives you two nameservers. Update your domain registrar to use those two nameservers (if not already on Cloudflare).
 3. Wait until `priyanshugupta.com` shows **Active** in Cloudflare.
 
-## 3. Log in with Wrangler (from `wish-site/`)
+## 3. Log in with Wrangler (from `nywish/`)
 ```bash
 npx wrangler login
 ```
