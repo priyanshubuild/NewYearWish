@@ -11,6 +11,11 @@ dist
 
 # Local database backups (never commit user wishes)
 backups/
+# Local-only notes & checklists (never commit to GitHub)
+PROJECT.md
+PROMPTS.md
+TODO-LAUNCH.md
+messages.md
 # Large live doom-in-dots bundles (~26MB total) — kept local & uploaded via `wrangler deploy`
 public/animations/doom-in-dots/index.html
 public/animations/doom-in-dots/doom-dots-*.js

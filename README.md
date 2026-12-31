@@ -209,10 +209,9 @@ The Vite development server proxies `/api` requests to the local Worker.
 
 The application is deployed using **Cloudflare Workers and Cloudflare D1**.
 
-For complete deployment instructions and the launch checklist, refer to:
+For complete deployment instructions, refer to:
 
 - [`DEPLOY.md`](DEPLOY.md) — Deployment instructions.
-- [`TODO-LAUNCH.md`](TODO-LAUNCH.md) — Pre-launch checklist.
 
 ### Quick Deployment Reference
 
