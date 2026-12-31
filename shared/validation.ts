@@ -63,7 +63,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     placement: 'top',
     revealDelayMs: 400,
     kind: 'postmessage-embed',
-    embedSrc: '/animations/wish-bouquet/?v=33',
+    embedSrc: '/animations/wish-bouquet/?v=34',
   },
   {
     id: 'fireworks',
