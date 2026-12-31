@@ -50,7 +50,7 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     placement: 'bottom',
     revealDelayMs: 4200,
     kind: 'embed',
-    embedSrc: '/animations/doom-in-dots/?embed=1&v=2',
+    embedSrc: '/animations/doom-in-dots/?embed=1&v=4',
   },
   {
     id: 'wish-bouquet',
