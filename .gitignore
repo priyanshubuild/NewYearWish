@@ -9,19 +9,12 @@ dist
 *.log
 *.tsbuildinfo
 
-# Keep third-party reference folders local only — never commit or push
-animations/dahlia-bouquet-main/
-animations/fireworks-in-code-main/
-
 # Local database backups (never commit user wishes)
 backups/
 
 # Local-only third-party reference — do not commit or push without written permission
-animations/letter-bouquet/
-animations/wish-bouquet/
 public/animations/wish-bouquet/
 
-# Raw 27MB+ doom-in-dots-main folder (MIT/CC BY 4.0) — keep extracted copy split for 25MB CF limit
-animations/doom-in-dots-main/
+# Large live doom-in-dots bundles (~26MB total) — kept local & uploaded via `wrangler deploy`
 public/animations/doom-in-dots/index.html
 public/animations/doom-in-dots/doom-dots-*.js
