@@ -50,7 +50,7 @@ interface CreatedWishResult {
   openNow: boolean;
 }
 
-const VISIBLE_SUGGESTIONS = 4;
+const VISIBLE_SUGGESTIONS = 6;
 
 export function CreateWishModal({
   open,
@@ -475,7 +475,7 @@ export function CreateWishModal({
                     )}
                   </div>
 
-                  {/* Clean suggestions (no curly braces) */}
+                  {/* Compact horizontal Quick Wishes rail */}
                   <div className="wfield">
                     <div className="wfield__top">
                       <span className="wfield__label">Quick Wishes</span>
@@ -483,20 +483,27 @@ export function CreateWishModal({
                         ↻ Shuffle
                       </button>
                     </div>
-                    <div className="clean-suggestions">
-                      {visibleSuggestions.map((text, idx) => (
-                        <button
-                          key={`${deckOffset}-${idx}`}
-                          type="button"
-                          className="clean-suggestion"
-                          onClick={() => {
-                            setMessage(Array.from(text).slice(0, MAX_MESSAGE_LENGTH).join(''));
-                            setError(null);
-                          }}
-                        >
-                          {text}
-                        </button>
-                      ))}
+                    <div className="clean-suggestions-wrap">
+                      <div className="clean-suggestions" role="list" aria-label="Quick wish ideas">
+                        {visibleSuggestions.map((text, idx) => {
+                          const active = message.trim() === text.trim();
+                          return (
+                            <button
+                              key={`${deckOffset}-${idx}`}
+                              type="button"
+                              role="listitem"
+                              title={text}
+                              className={`clean-suggestion ${active ? 'is-active' : ''}`}
+                              onClick={() => {
+                                setMessage(Array.from(text).slice(0, MAX_MESSAGE_LENGTH).join(''));
+                                setError(null);
+                              }}
+                            >
+                              {text}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
 
