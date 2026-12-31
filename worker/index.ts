@@ -9,6 +9,7 @@ export interface Env {
   ASSETS: Fetcher;
   ENVIRONMENT?: string;
   UNLOCK_FOR_TESTING?: string;
+  UNLOCK_AT_ISO?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   ADMIN_TOKEN?: string;
@@ -371,7 +372,10 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     }
 
     const timezone = resolveTimezone(request);
-    const unlockAtMs = getNewYear2027UnlockUtcMs(timezone);
+    const overrideUnlockMs = env.UNLOCK_AT_ISO ? Date.parse(env.UNLOCK_AT_ISO) : NaN;
+    const unlockAtMs = Number.isFinite(overrideUnlockMs)
+      ? overrideUnlockMs
+      : getNewYear2027UnlockUtcMs(timezone);
     const nowMs = Date.now();
     const unlockedForTesting = env.UNLOCK_FOR_TESTING === 'true';
 
