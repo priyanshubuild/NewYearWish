@@ -482,11 +482,14 @@ textarea:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 14px;
+  overflow: hidden;
 }
 
 .wish-modal {
   width: min(100%, 1040px);
+  max-width: 100%;
   max-height: 92svh;
+  overflow-x: hidden;
   overflow-y: auto;
   border-radius: 22px;
   border: 1px solid var(--line-strong);
@@ -533,20 +536,25 @@ textarea:focus-visible {
 
 .wish-modal__grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
+  min-width: 0;
 }
 
 .wish-modal__form {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .wfield {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .wfield__top {
@@ -602,6 +610,9 @@ textarea:focus-visible {
 
 .clean-suggestions-wrap {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .clean-suggestions-wrap::after {
@@ -619,6 +630,9 @@ textarea:focus-visible {
   display: flex;
   flex-direction: row;
   gap: 8px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   padding: 1px 24px 4px 1px;
   scroll-snap-type: x proximity;
@@ -632,7 +646,7 @@ textarea:focus-visible {
 }
 
 .clean-suggestion {
-  flex: 0 0 min(226px, 72vw);
+  flex: 0 0 min(214px, 70vw);
   scroll-snap-align: start;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -698,6 +712,7 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-width: 0;
   padding: 9px 11px;
   border-radius: 10px;
   border: 1px solid var(--line);
@@ -743,6 +758,7 @@ textarea:focus-visible {
   align-items: flex-start;
   justify-content: center;
   gap: 2px;
+  min-width: 0;
   min-height: 48px;
   padding: 10px 13px;
   border-radius: 12px;
@@ -792,8 +808,9 @@ textarea:focus-visible {
 
 .turnstile-slot {
   min-height: 65px;
+  min-width: 0;
   max-width: 100%;
-  overflow-x: auto;
+  overflow: hidden;
   display: flex;
   justify-content: center;
 }
@@ -803,6 +820,8 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .preview-bar {
@@ -1351,13 +1370,14 @@ textarea:focus-visible {
 /* Side-by-side To / From fields in Wish Modal */
 .wfield-row {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  min-width: 0;
 }
 
 @media (min-width: 520px) {
   .wfield-row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
