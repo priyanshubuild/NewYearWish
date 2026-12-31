@@ -11,10 +11,6 @@ dist
 
 # Local database backups (never commit user wishes)
 backups/
-
-# Local-only third-party reference — do not commit or push without written permission
-public/animations/wish-bouquet/
-
 # Large live doom-in-dots bundles (~26MB total) — kept local & uploaded via `wrangler deploy`
 public/animations/doom-in-dots/index.html
 public/animations/doom-in-dots/doom-dots-*.js
