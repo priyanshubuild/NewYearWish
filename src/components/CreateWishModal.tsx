@@ -533,8 +533,8 @@ export function CreateWishModal({
 
                   {/* When to open */}
                   <div className="wfield">
-                    <span className="wfield__label">When should it open?</span>
-                    <div className="unlock-toggle" role="radiogroup" aria-label="When should it open?">
+                    <span className="wfield__label">When to open</span>
+                    <div className="unlock-toggle" role="radiogroup" aria-label="When to open">
                       <button
                         type="button"
                         role="radio"
@@ -542,8 +542,7 @@ export function CreateWishModal({
                         className={`unlock-option ${!openNow ? 'is-active' : ''}`}
                         onClick={() => setOpenNow(false)}
                       >
-                        <span className="unlock-option__title">Send until midnight</span>
-                        <span className="unlock-option__sub">Jan 1 · 12:00 AM</span>
+                        Open at 12 AM
                       </button>
                       <button
                         type="button"
@@ -552,8 +551,7 @@ export function CreateWishModal({
                         className={`unlock-option ${openNow ? 'is-active' : ''}`}
                         onClick={() => setOpenNow(true)}
                       >
-                        <span className="unlock-option__title">Open right now</span>
-                        <span className="unlock-option__sub">Instant reveal</span>
+                        Open now
                       </button>
                     </div>
                   </div>

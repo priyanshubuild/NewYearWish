@@ -754,18 +754,19 @@ textarea:focus-visible {
 
 .unlock-option {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  gap: 2px;
   min-width: 0;
-  min-height: 48px;
-  padding: 10px 13px;
+  min-height: 44px;
+  padding: 10px 14px;
   border-radius: 12px;
   border: 1px solid var(--line);
   background: #0b0b0e;
   color: var(--ink-muted);
-  text-align: left;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
   transition: border-color 0.16s var(--ease), background-color 0.16s var(--ease), color 0.16s var(--ease);
 }
 
@@ -780,21 +781,6 @@ textarea:focus-visible {
     radial-gradient(120% 100% at 50% 0%, rgba(255, 209, 102, 0.16), transparent 70%),
     #16161e;
   color: #ffffff;
-}
-
-.unlock-option__title {
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.unlock-option__sub {
-  font-size: 0.68rem;
-  color: var(--ink-dim);
-}
-
-.unlock-option.is-active .unlock-option__sub {
-  color: rgba(255, 255, 255, 0.72);
 }
 
 .form-error {
@@ -1334,14 +1320,7 @@ textarea:focus-visible {
 
   .unlock-option {
     padding: 9px 10px;
-  }
-
-  .unlock-option__title {
-    font-size: 0.76rem;
-  }
-
-  .unlock-option__sub {
-    font-size: 0.62rem;
+    font-size: 0.8rem;
   }
 
   .swatch {
