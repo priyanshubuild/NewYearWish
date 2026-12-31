@@ -47,6 +47,7 @@ interface CreatedWishResult {
   fullUrl: string;
   name: string;
   theme: ThemeId;
+  openNow: boolean;
 }
 
 const VISIBLE_SUGGESTIONS = 4;
@@ -62,6 +63,7 @@ export function CreateWishModal({
   const [sender, setSender] = useState('');
   const [message, setMessage] = useState('');
   const [theme, setTheme] = useState<ThemeId>('spiderman-in-dots');
+  const [openNow, setOpenNow] = useState(false);
 
   const [deck, setDeck] = useState<number[]>(() =>
     Array.from({ length: SUGGESTIONS.length }, (_, i) => i)
@@ -190,7 +192,7 @@ export function CreateWishModal({
     e.preventDefault();
     if (submitLockRef.current || isSubmitting) return;
 
-    const validation = validateWishInput({ name, sender, message, theme });
+    const validation = validateWishInput({ name, sender, message, theme, openNow });
     if (!validation.ok) {
       setError(validation.error || 'Please check your wish and try again.');
       return;
@@ -214,6 +216,7 @@ export function CreateWishModal({
           sender: validation.sender,
           message: validation.message,
           theme: validation.theme,
+          openNow: validation.openNow,
           turnstileToken,
         }),
       });
@@ -223,6 +226,7 @@ export function CreateWishModal({
         slug?: string;
         url?: string;
         theme?: ThemeId;
+        openNow?: boolean;
         createdAt?: number;
       } | null;
 
@@ -249,6 +253,7 @@ export function CreateWishModal({
         fullUrl,
         name: validation.name!,
         theme: savedEntry.theme,
+        openNow: data.openNow ?? Boolean(validation.openNow),
       });
     } catch {
       setError('Network error while saving. Your text is safe — please try again.');
@@ -288,7 +293,9 @@ export function CreateWishModal({
 
   const waUrl = created
     ? `https://wa.me/?text=${encodeURIComponent(
-      `I made a New Year 2027 wish for you. Open it at midnight: ${created.fullUrl}`
+      created.openNow
+        ? `I made a New Year 2027 wish for you: ${created.fullUrl}`
+        : `I made a New Year 2027 wish for you. Open it at midnight: ${created.fullUrl}`
     )}`
     : '#';
 
@@ -337,10 +344,13 @@ export function CreateWishModal({
             {created ? (
               <div className="wish-modal__share">
                 <p className="wish-modal__share-title">
-                  Sealed for <strong>{created.name}</strong>
+                  {created.openNow ? 'Ready for ' : 'Sealed for '}
+                  <strong>{created.name}</strong>
                 </p>
                 <p className="wish-modal__share-sub">
-                  Your link unlocks at 12:00 AM on January 1, 2027 in their local time zone.
+                  {created.openNow
+                    ? 'This link opens immediately whenever they tap it.'
+                    : 'Your link unlocks at 12:00 AM on January 1, 2027 in their local time zone.'}
                 </p>
 
                 <div className="link-box">
@@ -511,6 +521,33 @@ export function CreateWishModal({
                           <span className="swatch__name">{opt.label}</span>
                         </button>
                       ))}
+                    </div>
+                  </div>
+
+                  {/* When to open */}
+                  <div className="wfield">
+                    <span className="wfield__label">When should it open?</span>
+                    <div className="unlock-toggle" role="radiogroup" aria-label="When should it open?">
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={!openNow}
+                        className={`unlock-option ${!openNow ? 'is-active' : ''}`}
+                        onClick={() => setOpenNow(false)}
+                      >
+                        <span className="unlock-option__title">Send until midnight</span>
+                        <span className="unlock-option__sub">Jan 1 · 12:00 AM</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={openNow}
+                        className={`unlock-option ${openNow ? 'is-active' : ''}`}
+                        onClick={() => setOpenNow(true)}
+                      >
+                        <span className="unlock-option__title">Open right now</span>
+                        <span className="unlock-option__sub">Instant reveal</span>
+                      </button>
                     </div>
                   </div>
 

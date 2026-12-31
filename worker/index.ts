@@ -21,6 +21,7 @@ interface WishRow {
   sender: string;
   message: string;
   theme: string;
+  open_now: number;
   created_at: number;
   reports: number;
   hidden: number;
@@ -268,6 +269,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
       sender?: unknown;
       message?: unknown;
       theme?: unknown;
+      openNow?: unknown;
       turnstileToken?: unknown;
     };
     try {
@@ -285,6 +287,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
       sender: body.sender,
       message: body.message,
       theme: body.theme,
+      openNow: body.openNow,
     });
 
     if (!validation.ok || !validation.name || !validation.message || !validation.theme) {
@@ -300,14 +303,23 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     const prefix = nameToSlugPrefix(validation.name);
     const createdAt = Date.now();
     const sender = validation.sender || '';
+    const openNowFlag = validation.openNow ? 1 : 0;
 
     for (let attempt = 0; attempt < 3; attempt++) {
       const slug = `${prefix}-${random8()}`;
       try {
         await env.DB.prepare(
-          'INSERT INTO wishes (slug, name, sender, message, theme, created_at, reports, hidden) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, 0)'
+          'INSERT INTO wishes (slug, name, sender, message, theme, open_now, created_at, reports, hidden) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, 0)'
         )
-          .bind(slug, validation.name, sender, validation.message, validation.theme, createdAt)
+          .bind(
+            slug,
+            validation.name,
+            sender,
+            validation.message,
+            validation.theme,
+            openNowFlag,
+            createdAt
+          )
           .run();
 
         return json(
@@ -315,6 +327,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
             slug,
             url: `/w/${slug}`,
             theme: validation.theme,
+            openNow: openNowFlag === 1,
             createdAt,
           },
           201
@@ -379,34 +392,25 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     const nowMs = Date.now();
     const unlockedForTesting = env.UNLOCK_FOR_TESTING === 'true';
 
-    if (!unlockedForTesting && nowMs < unlockAtMs) {
-      // Confirm wish exists only without leaking name, message, or theme.
-      const exists = await env.DB.prepare(
-        'SELECT 1 AS found FROM wishes WHERE slug = ?1 AND hidden = 0'
-      )
-        .bind(slug)
-        .first<{ found: number }>();
+    const row = await env.DB.prepare(
+      'SELECT slug, name, sender, message, theme, open_now FROM wishes WHERE slug = ?1 AND hidden = 0'
+    )
+      .bind(slug)
+      .first<Pick<WishRow, 'slug' | 'name' | 'sender' | 'message' | 'theme' | 'open_now'>>();
 
-      if (!exists) {
-        return json({ error: 'Wish not found.' }, 404);
-      }
+    if (!row) {
+      return json({ error: 'Wish not found.' }, 404);
+    }
 
+    const canOpenNow = row.open_now === 1 || unlockedForTesting || nowMs >= unlockAtMs;
+    if (!canOpenNow) {
+      // Strictly never leak name, sender, message, or theme while locked.
       const secondsRemaining = Math.max(0, Math.ceil((unlockAtMs - nowMs) / 1000));
       return json({
         locked: true,
         secondsRemaining,
         timezone,
       });
-    }
-
-    const row = await env.DB.prepare(
-      'SELECT slug, name, sender, message, theme FROM wishes WHERE slug = ?1 AND hidden = 0'
-    )
-      .bind(slug)
-      .first<Pick<WishRow, 'slug' | 'name' | 'sender' | 'message' | 'theme'>>();
-
-    if (!row) {
-      return json({ error: 'Wish not found.' }, 404);
     }
 
     return json({

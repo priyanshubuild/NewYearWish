@@ -142,6 +142,7 @@ export interface WishValidationResult {
   sender?: string;
   message?: string;
   theme?: ThemeId;
+  openNow?: boolean;
 }
 
 export function validateWishInput(input: {
@@ -149,6 +150,7 @@ export function validateWishInput(input: {
   sender?: unknown;
   message: unknown;
   theme: unknown;
+  openNow?: unknown;
 }): WishValidationResult {
   if (typeof input.name !== 'string' || typeof input.message !== 'string') {
     return { ok: false, error: 'Please enter a name and a message.' };
@@ -189,7 +191,14 @@ export function validateWishInput(input: {
     return { ok: false, error: 'Please select a valid theme.' };
   }
 
-  return { ok: true, name, sender, message, theme: input.theme };
+  return {
+    ok: true,
+    name,
+    sender,
+    message,
+    theme: input.theme,
+    openNow: input.openNow === true,
+  };
 }
 
 export function nameToSlugPrefix(name: string): string {

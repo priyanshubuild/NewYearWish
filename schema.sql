@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS wishes (
   sender TEXT NOT NULL DEFAULT '' CHECK (length(sender) <= 30),
   message TEXT NOT NULL CHECK (length(message) <= 300),
   theme TEXT NOT NULL,
+  open_now INTEGER NOT NULL DEFAULT 1 CHECK (open_now IN (0, 1)),
   created_at INTEGER NOT NULL,
   reports INTEGER NOT NULL DEFAULT 0,
   hidden INTEGER NOT NULL DEFAULT 0

@@ -693,6 +693,56 @@ textarea:focus-visible {
   white-space: nowrap;
 }
 
+.unlock-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.unlock-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #0b0b0e;
+  color: var(--ink-muted);
+  text-align: left;
+  transition: border-color 0.16s var(--ease), background-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+
+.unlock-option:hover {
+  border-color: var(--line-strong);
+  color: #ffffff;
+}
+
+.unlock-option.is-active {
+  border-color: rgba(255, 255, 255, 0.85);
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 209, 102, 0.16), transparent 70%),
+    #16161e;
+  color: #ffffff;
+}
+
+.unlock-option__title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.unlock-option__sub {
+  font-size: 0.68rem;
+  color: var(--ink-dim);
+}
+
+.unlock-option.is-active .unlock-option__sub {
+  color: rgba(255, 255, 255, 0.72);
+}
+
 .form-error {
   border: 1px solid #ff6b9d;
   background: rgba(255, 107, 157, 0.1);

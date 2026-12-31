@@ -10,10 +10,9 @@ run_worker_first = ["/api/*", "/w/*"]
 
 [vars]
 ENVIRONMENT = "production"
-# Lock is ON, temporarily overridden to 12:30 PM IST today (2026-12-31T07:00:00Z) for live countdown test.
-# Remove UNLOCK_AT_ISO before final midnight launch (see TODO-LAUNCH.md).
+# Production lock ON: wishes marked "Send until midnight" unlock at 2027-01-01 00:00:00 local time.
+# Wishes marked "Open right now" (and all previously created wishes) open immediately.
 UNLOCK_FOR_TESTING = "false"
-UNLOCK_AT_ISO = "2026-12-31T07:00:00.000Z"
 # Public Turnstile site key (safe to commit once created; NOT the secret key).
 # Keep empty for local dev to use local dev mode.
 TURNSTILE_SITE_KEY = "0x4AAAAAAHKJnYzlm1GxkoDK"
