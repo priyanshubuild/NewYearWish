@@ -215,6 +215,7 @@ export function ViewPage({
               <p className="hero-v2__sub">
                 Opens on January 1, 2027 ({state.timezone.replace(/_/g, ' ')})
               </p>
+              <p className="view-box__hint">Wrong city? Turn off your VPN.</p>
 
               <div className="big-countdown" role="timer" aria-live="polite">
                 {[
