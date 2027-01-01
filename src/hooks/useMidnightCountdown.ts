@@ -26,11 +26,7 @@ function computeCountdown(now: Date): CountdownState {
   const newYear2027 = new Date(2027, 0, 1, 0, 0, 0, 0);
   const isNewYearReached = now.getTime() >= newYear2027.getTime();
 
-  const target = isNewYearReached
-    ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0)
-    : newYear2027;
-
-  const diffMs = Math.max(0, target.getTime() - now.getTime());
+  const diffMs = isNewYearReached ? 0 : Math.max(0, newYear2027.getTime() - now.getTime());
   const totalSeconds = Math.floor(diffMs / 1000);
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor((totalSeconds % 86400) / 3600);
@@ -49,7 +45,9 @@ function computeCountdown(now: Date): CountdownState {
     localClock,
     localDateShort,
     timezone: getTimezone(),
-    targetLabel: isNewYearReached ? 'Next local midnight' : '1 Jan 2027 · 00:00 local time',
+    targetLabel: isNewYearReached
+      ? 'New Year 2027 arrived · 00:00:00'
+      : '1 Jan 2027 · 00:00 local time',
     isNewYearReached,
   };
 }
@@ -58,17 +56,21 @@ export function useMidnightCountdown(): CountdownState {
   const [state, setState] = useState<CountdownState>(() => computeCountdown(new Date()));
 
   useEffect(() => {
-    let timeoutId: number;
+    let timeoutId: number | undefined;
 
     const tick = () => {
       const now = new Date();
-      setState(computeCountdown(now));
+      const next = computeCountdown(now);
+      setState(next);
+      if (next.isNewYearReached) return;
       const msUntilNextSecond = 1000 - now.getMilliseconds();
       timeoutId = window.setTimeout(tick, Math.max(100, msUntilNextSecond));
     };
 
     tick();
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
   }, []);
 
   return state;
